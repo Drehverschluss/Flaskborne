@@ -1,32 +1,114 @@
-# MultiLoader Template
+<!-- Logo will be added later:
+<p align="center">
+  <img src="common/src/main/resources/flaskborne_logo.png" alt="Flaskborne" width="160">
+</p>
+-->
 
-This project provides a Gradle project template that can compile Minecraft mods for multiple modloaders using a common project for the sources. This project does not require any third party libraries or dependencies. If you have any questions or want to discuss the project, please join our [Discord](https://discord.myceliummod.network).
+<h1 align="center">Flaskborne - RPG Flasks</h1>
 
-## Getting Started
+<p align="center">
+  <img alt="Minecraft 1.21.1" src="https://img.shields.io/badge/Minecraft-1.21.1-5b8731">
+  <img alt="NeoForge" src="https://img.shields.io/badge/NeoForge-21.1-e68c37">
+  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-blue">
+  <img alt="Requires Curios" src="https://img.shields.io/badge/Requires-Curios-c27a2e">
+</p>
 
-### IntelliJ IDEA
-This guide will show how to import the MultiLoader Template into IntelliJ IDEA. The setup process is roughly equivalent to setting up the modloaders independently and should be very familiar to anyone who has worked with their MDKs.
+> **Work in progress.** Flaskborne is in early development. The current version is only the project base: it loads, but it adds no items, slots or keys yet. Everything marked as *planned* below describes where I am taking it, not what it does today.
 
-1. Clone or download this repository to your computer.
-2. Configure the project by setting the properties in the `gradle.properties` file. You will also need to change the `rootProject.name`  property in `settings.gradle`, this should match the folder name of your project, or else IDEA may complain.
-3. Open the template's root folder as a new project in IDEA. This is the folder that contains this README.md file and the gradlew executable.
-4. If your default JVM/JDK is not Java 25 you will encounter an error when opening the project. This error is fixed by going to `File > Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JVM` and changing the value to a valid Java 25 JVM. You will also need to set the Project SDK to Java 25. This can be done by going to `File > Project Structure > Project SDK`. Once both have been set open the Gradle tab in IDEA and click the refresh button to reload the project.
-5. Open your Run/Debug Configurations. Under the `Application` category there should now be options to run NeoForge projects, and under the `Gradle` category there should now be options to run Fabric projects. Select one of the client options and try to run it.
-6. Assuming you were able to run the game in step 5 your workspace should now be set up.
+Flaskborne is a NeoForge mod for Minecraft 1.21.1 (Java 21) that brings action-RPG style flasks to RPG modpacks. Life and mana flasks sit in their own Curios slots, are never used up and refill their charges as you kill monsters. Every flask slot has its own key, so drinking is one key press in the middle of a fight, without opening the inventory or switching the hotbar.
 
-### Eclipse
-While it is possible to use this template in Eclipse it is not recommended. During the development of this template multiple critical bugs and quirks related to Eclipse were found at nearly every level of the required build tools. While we continue to work with these tools to report and resolve issues support for projects like these are not there yet. For now Eclipse is considered unsupported by this project. The development cycle for build tools is notoriously slow so there are no ETAs available.
+> **Client & Server required.** Flaskborne adds items and a Curios slot and runs its logic on the server, so it has to be installed on the server and on every client.
+>
+> **Curios required.** Flaskborne needs Curios. In packs that use Accessories, Curios slots work through the Accessories Compatibility Layer.
 
-## Development Guide
-When using this template the majority of your mod should be developed in the `common` project. The `common` project is compiled against the vanilla game and is used to hold code that is shared between the different loader-specific versions of your mod. The `common` project has no knowledge or access to ModLoader specific code, apis, or concepts. Code that requires something from a specific loader must be done through the project that is specific to that loader, such as the `fabric` or `neoforge` projects.
+## Screenshots
 
-Loader specific projects such as the `fabric` and `neoforge` project are used to load the `common` project into the game. These projects also define code that is specific to that loader. Loader specific projects can access all the code in the `common` project. It is important to remember that the `common` project can not access code from loader specific projects.
+<!-- Screenshots will be added later. -->
 
-## Removing Platforms and Loaders
-While this template has support for many modloaders, new loaders may appear in the future, and existing loaders may become less relevant.
+## How it works
 
-Removing loader specific projects is as easy as deleting the folder, and removing the `include('projectname')` line from the `settings.gradle` file.
-For example if you wanted to remove support for `forge` you would follow the following steps:
+All planned, none of this is in the current version yet:
 
-1. Delete the subproject folder. For example, delete `MultiLoader-Template/forge`.
-2. Remove the project from `settings.gradle`. For example, remove `include('forge')`. 
+- **Flask slots** (*planned*): Flaskborne adds its own Curios slot type with two places by default. The number of places comes from the datapack.
+- **Charges** (*planned*): every flask has charges, and one sip costs a part of them. The flask itself is never consumed.
+- **Refilling** (*planned*): when you kill a monster, all flasks you have equipped gain charges. Bosses and mini bosses give more, hitting a boss gives charges on a cooldown. Flasks in the inventory do not charge, and kills by fake players (mob farms) do not count. After respawning, your flasks are full (can be turned off).
+- **Drinking** (*planned*): each slot has its own key (Ctrl+1 for slot 1, Ctrl+2 for slot 2, rebindable). The key sends the slot number to the server, which checks the flask and its charges and applies the effect. There is no drinking animation and no slowdown. Sips stack: every sip runs on its own.
+
+<!-- Technical details (network, data components, HUD rendering) will be added later. -->
+
+## Installation
+
+1. Install NeoForge `21.1` for Minecraft `1.21.1`.
+2. Install Curios (`9.5.1` or newer) on the server and on every client.
+3. Put `flaskborne-neoforge-<version>+1.21.1.jar` into the `mods` folder of the **server and of every client**.
+4. Optional: install RunelessRPG for mana flasks.
+
+<!-- Table with tested versions will be added later. -->
+
+## What it does
+
+Planned building blocks (none of this is in the current version yet):
+
+- **Life flasks** (*planned*): restore a fixed amount of health per tier, so a better flask is always worth it.
+- **Mana flasks** (*planned*): restore mana, only with RunelessRPG installed. They do not cause mana sickness; the charges are the limit.
+- **Two variants per flask** (*planned*): one that heals over time and an instant one. The instant variant has less total amount or costs more charges per sip, so neither is simply better.
+- **Tiers** (*planned*): flask tiers follow the tiers of the RPG Series. Tier 1 can be crafted, higher tiers drop from loot and bosses.
+- **HUD element** (*planned*): shows every flask slot with its flask, fill level and the actual key binding. It can be moved freely in the config screen.
+- **API** (*planned*): other mods (for example an RPG HUD) can read the flask slots and draw them themselves.
+
+## Configuration
+
+<!-- Will be added later. -->
+
+There is no config yet.
+
+## Data-driven customization
+
+<!-- Will be added later (planned: flask definitions, charge values, slot count, loot, recipes). -->
+
+Nothing yet. The plan is to make everything data-driven: flask values per tier and variant, the number of slots, how many charges a kill gives, drop chances and recipes.
+
+## Mod compatibility
+
+| Mod | Needed | What it is for |
+|---|---|---|
+| Curios | required | The flask slots |
+| Accessories + Accessories Compatibility Layer | optional | With these, the Curios flask slots show up in the Accessories screen |
+| RunelessRPG | optional (*planned*) | Mana flasks |
+
+Flaskborne compiles against Curios and never ships it.
+
+<!-- Tested versions and more integrations will be added later. -->
+
+## Project layout
+
+The project uses the MultiLoader layout: shared code in `common`, loader-specific code in one module per loader. For now there is only a NeoForge module; a Fabric module can be added later.
+
+| Module | Content |
+|---|---|
+| `common` | Shared code and all resources (assets, language files). Compiles against vanilla Minecraft only, no loader classes and no Curios. `platform/` holds the service interfaces for everything that differs between loaders |
+| `neoforge` | The `@Mod` entry points (`FlaskborneNeoForge`, `FlaskborneNeoForgeClient`), the NeoForge implementations of the services, the Curios integration (*planned*) and `neoforge.mods.toml` |
+| `buildSrc` | Shared Gradle setup of the modules (`multiloader-common`, `multiloader-loader`) |
+
+## Development
+
+Requires Java 21. Gradle 9.2.1 (wrapper), ModDevGradle, NeoForge 21.1.
+
+- Curios comes from the Modrinth Maven (`maven.modrinth:curios`) and is present in the dev client and server, so no local jars are needed to build or run.
+- For the dev runs, every jar in `libs/test/` (git-ignored) is added via `localRuntime`. Put the mod jars you want to test with there.
+
+```
+./gradlew build                  # jar in neoforge/build/libs (flaskborne-neoforge-<version>+1.21.1.jar)
+./gradlew :neoforge:runClient    # dev client (game directory run/)
+./gradlew :neoforge:runServer    # dev dedicated server (game directory run/, accept the EULA in run/eula.txt)
+```
+
+<!-- Testing steps will be added later. -->
+
+## License and credits
+
+MIT, see [LICENSE](LICENSE).
+
+- The project is based on the [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template) by Jared (CC0-1.0).
+- Flaskborne is not affiliated with Curios or any of the mods it integrates with.
+- Bug reports and suggestions: [issue tracker](https://github.com/Drehverschluss/Flaskborne/issues).
