@@ -17,6 +17,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,9 +28,9 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>Every working equipped flask of the player ({@link EquippedFlasks#working}) gets the same amount, kept at its
  *       effective highest number. Flasks in the inventory, invalid flasks and other players get nothing.</li>
- *   <li>Normal kills: at most {@code charges.maxPerSecondFromKills} per player in any 20 ticks (sliding window over the
- *       last 20 server ticks; a kill that would go beyond it gets only the rest). Bosses and minibosses are not
- *       counted and not capped.</li>
+ *   <li>Normal kills (monsters and animals): at most {@code charges.maxPerSecondFromKills} per player in any 20 ticks
+ *       (sliding window over the last 20 server ticks; a kill that would go beyond it gets only the rest). Bosses and
+ *       minibosses are not counted and not capped.</li>
  *   <li>Boss hits: at most once per {@code charges.bossHitCooldownTicks} per player, over all bosses together.</li>
  * </ul>
  * Kept in memory only (forgotten on logout and when the server stops).
@@ -46,7 +48,11 @@ public final class FlaskCharging {
 
     private FlaskCharging() {}
 
-    /** What kind of victim this is for the charges; null = gives none. {@code flaskborne:no_charges} wins over all. */
+    /**
+     * What kind of victim this is for the charges; null = gives none. Order (concept 3.3): {@code flaskborne:no_charges}
+     * (never) before boss, miniboss, monster ({@code Enemy}, category MONSTER or {@code flaskborne:grants_charges}) and
+     * animal ({@link #isAnimal}). An animal that is also an enemy (hoglin) counts as a monster.
+     */
     @Nullable
     public static ChargeSource classify(LivingEntity victim) {
         EntityType<?> type = victim.getType();
@@ -62,7 +68,22 @@ public final class FlaskCharging {
         if (victim instanceof Enemy || type.getCategory() == MobCategory.MONSTER || type.is(FlaskTags.GRANTS_CHARGES)) {
             return ChargeSource.KILL;
         }
+        if (isAnimal(victim)) {
+            return ChargeSource.ANIMAL_KILL;
+        }
         return null;
+    }
+
+    /**
+     * An animal for the charges: a vanilla {@link Animal} (pig, cow, sheep, chicken, horse, fox, bee, goat ...) or a type
+     * in {@code flaskborne:animals} (animals of mods that are no {@code Animal}), and no owner (tamed wolves, cats,
+     * parrots and horses give nothing). Villagers, fish, squids and bats are no {@code Animal}.
+     */
+    public static boolean isAnimal(LivingEntity victim) {
+        if (!(victim instanceof Animal) && !victim.getType().is(FlaskTags.ANIMALS)) {
+            return false;
+        }
+        return !(victim instanceof OwnableEntity ownable) || ownable.getOwnerUUID() == null;
     }
 
     /** A living entity died (not cancelled). */
@@ -81,6 +102,7 @@ public final class FlaskCharging {
         int amount = switch (kind) {
             case BOSS_KILL -> FlaskborneServerConfig.perBossKill();
             case MINIBOSS_KILL -> FlaskborneServerConfig.perMinibossKill();
+            case ANIMAL_KILL -> FlaskborneServerConfig.perAnimalKill();
             default -> FlaskborneServerConfig.perKill();
         };
         give(player, amount, kind, victim);
@@ -154,7 +176,7 @@ public final class FlaskCharging {
         }
         int tick = player.server.getTickCount();
         UUID id = player.getUUID();
-        if (kind == ChargeSource.KILL) {
+        if (kind == ChargeSource.KILL || kind == ChargeSource.ANIMAL_KILL) {
             amount = takeFromKillCap(id, tick, amount);
         } else if (kind == ChargeSource.BOSS_HIT) {
             Integer last = LAST_BOSS_HIT.get(id);

@@ -1,16 +1,19 @@
 package com.drehverschluss.flaskborne.flask;
 
+import com.drehverschluss.flaskborne.platform.Services;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -44,11 +47,48 @@ public final class Flasks {
         return !stack.isEmpty() && stack.is(item());
     }
 
-    /** A new flask of this definition. New flasks are full: without the charges component a flask counts as full. */
+    /**
+     * A new flask of this definition, with the rarity of the definition if the registries of the running game are known.
+     * New flasks are full: without the charges component a flask counts as full.
+     */
     public static ItemStack create(ResourceKey<FlaskDefinition> definition) {
+        return create(Services.PLATFORM.currentRegistries(), definition);
+    }
+
+    /** A new flask of this definition with its rarity ({@link #alignRarity}). */
+    public static ItemStack create(@Nullable HolderLookup.Provider registries, ResourceKey<FlaskDefinition> definition) {
         ItemStack stack = new ItemStack(item());
         stack.set(FlaskComponents.FLASK, definition);
+        alignRarity(registries, stack);
         return stack;
+    }
+
+    /**
+     * The rarity a flask stack must have: the one of its valid definition ({@link FlaskDefinition#rarity()}), common
+     * without one (no definition, removed, invalid). Null if the registries are not known (nothing can be said then).
+     */
+    @Nullable
+    public static Rarity wantedRarity(@Nullable HolderLookup.Provider registries, ItemStack stack) {
+        if (registries == null || !isFlask(stack)) {
+            return null;
+        }
+        FlaskDefinition def = validDefinition(registries, stack);
+        return def != null ? def.rarity() : Rarity.COMMON;
+    }
+
+    /**
+     * Gives the flask the rarity of its definition (component {@code minecraft:rarity}) if it has another one. The
+     * definition is the only source: a different rarity on the stack (old flasks, /give, data packs) is overwritten.
+     * Always changes the stack that is there ({@code stack.set}), so a flask in a slot is never unequipped (concept 3.1).
+     * Returns true if the stack was changed. Does nothing without registries or for other items.
+     */
+    public static boolean alignRarity(@Nullable HolderLookup.Provider registries, ItemStack stack) {
+        Rarity wanted = wantedRarity(registries, stack);
+        if (wanted == null || stack.getOrDefault(DataComponents.RARITY, Rarity.COMMON) == wanted) {
+            return false;
+        }
+        stack.set(DataComponents.RARITY, wanted);
+        return true;
     }
 
     @Nullable
@@ -152,7 +192,7 @@ public final class Flasks {
                 .map(r -> r.listElements()
                         .filter(h -> h.value().isValid())
                         .sorted(ORDER)
-                        .map(h -> create(h.key()))
+                        .map(h -> create(registries, h.key()))
                         .toList())
                 .orElse(List.of());
     }

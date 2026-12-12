@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "flaskborne:slot/empty_flask_slot"
+    }
+  ]
+}

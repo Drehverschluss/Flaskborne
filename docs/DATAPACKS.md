@@ -1,6 +1,6 @@
 # Flaskborne for pack makers: data packs
 
-Everything about flasks that a pack may want to change is data: flask definitions, recipes, boss drops and chest loot. This page shows the files Flaskborne ships and how to change or extend them with a data pack (or KubeJS, which writes the same files). All paths are inside a data pack (`data/<namespace>/...`).
+Everything about flasks that a pack may want to change is data: flask definitions, recipes, boss drops, chest loot, which kills give charges, and how other mods (RarityCore, Statscope, Accessories) show the flasks. This page shows the files Flaskborne ships and how to change or extend them with a data pack (or KubeJS, which writes the same files). All paths are inside a data pack (`data/<namespace>/...`).
 
 ## Flask definitions
 
@@ -30,6 +30,7 @@ One file per flask in `data/<namespace>/flaskborne/flask/<id>.json`. The flask i
 | `duration_ticks` | ticks over which the part that is not instant is given; 0 = everything instant |
 | `instant_share` | share given at once: 0 = all over time, 1 = all instant |
 | `model` | item model, `assets/<ns>/models/item/flask/<id>.json` |
+| `rarity` | optional: the item rarity (color of the name): `common`, `uncommon`, `rare`, `epic` or a rarity another mod adds. Without it: tier 1 common, 2 uncommon, 3 rare, 4 and up epic. An unknown name gives one WARN line and the rarity by tier; the definition stays valid |
 
 **How much a sip restores:** `(amount + amount_percent × maximum) × (1 + quality / 100)`. The maximum is read at the moment of the sip and the amount stays fixed after that. Both `amount` and `amount_percent` must be there, both 0 or more, and at least one above 0. The 16 flasks of the mod only use `amount_percent`:
 
@@ -39,6 +40,8 @@ One file per flask in `data/<namespace>/flaskborne/flask/<id>.json`. The flask i
 | 2 | 30 % | 18 % | 30 | 10 |
 | 3 | 35 % | 21 % | 40 | 10 |
 | 4 | 40 % | 24 % | 40 | 10 |
+
+**Rarity:** the definition is the only source. Every flask gets the rarity of its definition (component `minecraft:rarity`), wherever it comes from: recipes, loot (also tables that set the definition with `minecraft:set_components`), the smithing table, the creative tab, JEI, `/give` with only the definition, and flasks saved in worlds before Flaskborne set the rarity. A different `minecraft:rarity` on a flask is overwritten; a flask without a valid definition is common. Flask definitions are world data like dimensions: a change to a definition takes effect when the world is loaded again, not with `/reload`; then every flask follows it. The Flask Shard and the Unfired Bead are common, the Tempered Bead is uncommon.
 
 A definition with a mistake does not stop the world from loading: it gets one WARN line in the log and its flasks show as "Unknown Flask". Mana definitions carry `"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "runelessrpg"}]`, so they are not loaded without RunelessRPG. The name of a definition comes from the language key `flask.<namespace>.<id>`.
 
@@ -113,6 +116,20 @@ For a new tier, add the tag, the modifier (and list it in `data/neoforge/loot_mo
 The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without RunelessRPG there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table.
 
 Bosses that do not drop their loot themselves but place a chest (for example a boss that spawns a reward chest) are handled with a chest loot rule on that chest's loot table.
+
+## Which kills give charges
+
+Equipped flasks get charges when their wearer kills something. Entity type tags decide what counts (the amounts are in `config/flaskborne/server.json`, keys `charges.*`):
+
+| Tag | Default | Meaning |
+|---|---|---|
+| `flaskborne:no_charges` | empty | never gives charges, not even as a boss; wins over every other tag |
+| `flaskborne:bosses` | `#c:bosses`, the Warden and a few mod bosses missing in `c:bosses` | `perBossKill` on death, `perBossHit` for hits |
+| `flaskborne:minibosses` | Elder Guardian and minibosses of several mods | `perMinibossKill` (a type in both tags counts as a boss) |
+| `flaskborne:grants_charges` | empty | counts as a monster although it is none (`perKill`) |
+| `flaskborne:animals` | empty | counts as an animal although it is no `Animal` (for animals of mods) (`perAnimalKill`) |
+
+The order: `no_charges`, boss, miniboss, monster (`Enemy`, category `monster` or `grants_charges`), animal. Animals are every vanilla `Animal` (pig, cow, sheep, chicken, horse, fox, bee, goat, axolotl ...) and the tag `flaskborne:animals`, but never one with an owner (tamed wolves, cats, parrots, horses). An animal that is also a monster (hoglin) counts as a monster. Villagers, fish, squids and bats are no animals. `charges.perAnimalKill` (default 1, 0 = animals give nothing) counts into the cap `charges.maxPerSecondFromKills` like monsters.
 
 ## Chest loot
 
@@ -195,3 +212,53 @@ No flasks in one mod's chests:
 Switch off one of Flaskborne's files: put a file with the same path into your pack, for example `data/flaskborne/flaskborne/chest_loot/any_chest_overworld.json` with `{"rules": []}`.
 
 Lootr (one inventory per player) works as it is: every player's inventory is rolled on its own when that player first opens the chest, and Flaskborne's roll is part of it.
+
+## RarityCore
+
+With [RarityCore](https://www.curseforge.com/minecraft/mc-mods/raritycore) installed, the tier in the tooltip head follows the item rarity of Flaskborne's items: common 1 (Common), uncommon 2 (Uncommon), rare 3 (Rare), epic 4 (Epic); the Tempered Bead is 2. Nothing to do for a pack.
+
+- Flaskborne ships the rules as data pack files in `data/flaskborne/item_data_matches/` (`flask_uncommon.json`, `flask_rare.json`, `flask_epic.json`, `tempered_bead.json`, priority -100, matching `components.minecraft:rarity`). RarityCore 1211.14.9 drops rules from data packs right after loading them, so Flaskborne also sets the tier itself while RarityCore only guesses (its automatic rarity, the vanilla fallback or the default).
+- **Your own rules win:** anything in `config/raritycore/` (item data matches, item map, tag rules) and RarityCore's `raritycore` custom data on a stack are kept as they are. To give flasks other tiers, copy the files above into `config/raritycore/item_data_matches/` and change `rarity`, or write rules with a higher `priority`.
+- Without Apotheosis or Iron's Spells, RarityCore caches the tier per item instead of per stack unless there are item data rules for that item: then put the four files into `config/raritycore/item_data_matches/` so every flask gets its own tier.
+
+## Statscope
+
+With Statscope installed, flasks get Statscope's tooltip layout. Flaskborne ships:
+
+- Item tags `data/statscope/tags/item/include.json` and `data/statscope/tags/item/template/flask.json` with `flaskborne:flask`.
+- The rule file `assets/flaskborne/statscope/rules/flaskborne.json`: the template `flask` (`categories.tags`) and these line rules:
+
+| Rule id | Line | Section |
+|---|---|---|
+| `flaskborne_tier` | "Tier 1" | `type`, joined into the type line |
+| `flaskborne_effect` | "Restores 25% of max Life (5) over 5 s" | `effects` |
+| `flaskborne_charges` | "Charges: 30 / 30 (10 per use)" | `effects`, right below |
+| `flaskborne_quality` | "Quality: +12%" | `effects` |
+| `flaskborne_invalid` | "Unknown flask definition: …" (red) | `effects`, first |
+| `flaskborne_definition_id` | "Definition: …" (definitions without a name) | `footer` |
+| `flaskborne_drink_key` | "Drink: CTRL + 1" (equipped flasks) | `footer`, before the mod name |
+
+The template `flask` has no core stat and no comparison partner, so Shift shows "Nothing comparable equipped" instead of comparing a flask with the flasks in the slots (flasks have no values Statscope could compare). The slot line ("Slot: Flask") comes from Curios or Accessories and stays in the type section. Flask Shards and beads are no equipment and keep their normal tooltip.
+
+To change it, put a rule file into `config/statscope/rules/` (Statscope merges rules by `id`), for example to move the charges into the core section and give flasks a comparison with the other flask slots:
+
+```json
+{
+  "format": 1,
+  "line_rules": [
+    { "id": "flaskborne_charges", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.charges", "scope": "outer" }, "section": "core" }
+  ],
+  "compare": { "partners": { "flask": { "slots": ["curios"], "match": "slot" } } }
+}
+```
+
+`"disabled": true` with a rule id switches one of Flaskborne's rules off; to let Statscope leave flasks alone, add `flaskborne:flask` to `statscope:exclude`.
+
+## Accessories group
+
+With Accessories, Flaskborne puts its slot `flask` into its own group **Flasks** (`data/flaskborne/accessories/group/flasks.json`, order 110: after Accessories' "Misc", before "Head"), with the empty flask slot as its icon (`flaskborne:slot/empty_flask_slot`, added to the GUI atlas by `assets/minecraft/atlases/gui.json`). Accessories' group filter and Gearscope's slot tabs show it as its own tab. Curios alone ignores the file.
+
+- **Switch the group off** (the flask slots go back to "Unsorted"/"Other"): a data pack file with the same path, `data/flaskborne/accessories/group/flasks.json`, with `{ "replace": true, "slots": [] }`. Without `"replace": true` Accessories ignores a second file of the same id.
+- **Put the slots into another group,** for example "Misc": switch the group off as above and list `flask` in your group file (`{ "replace": false, "slots": ["flask"] }` in any `data/<ns>/accessories/group/misc.json`).
+- A slot can only be in one group. If a pack lists `flask` in another group without switching Flaskborne's group off, Accessories keeps the slot in the group it reads first and logs a WARN ("SlotType added to a given group without being in the main map for slots! [Name: flask]") for the other one; in tests Flaskborne's group won both with a pack namespace before and after `flaskborne`.

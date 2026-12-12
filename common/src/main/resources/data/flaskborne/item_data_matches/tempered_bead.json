@@ -1,0 +1,11 @@
+{
+  "item_id": "flaskborne:tempered_bead",
+  "conditions": [
+    { "path": "id", "type": "exists" }
+  ],
+  "rarity": 2,
+  "priority": -100,
+  "enabled": true,
+  "fuzzy_match": false,
+  "description": "Flaskborne: the tempered bead (item rarity uncommon) is RarityCore tier 2. Rules of a pack with a higher priority win."
+}

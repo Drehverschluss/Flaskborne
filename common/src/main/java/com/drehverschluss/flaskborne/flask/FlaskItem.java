@@ -10,10 +10,12 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -47,6 +49,31 @@ public class FlaskItem extends Item {
         return "flask." + key.location().getNamespace() + "." + key.location().getPath();
     }
 
+    /**
+     * Rarity by definition (phase 6.5). Vanilla calls this at the end of every ItemStack constructor that takes a
+     * component map: when a stack is read from a save (old worlds, chests, player data), from the network (both sides)
+     * and on every {@code copy()} (taking a crafting result, moving and splitting stacks, menus). The stack is only
+     * aligned if the registries of the running game are known (not while a world is being loaded from the title screen).
+     */
+    @Override
+    public void verifyComponentsAfterLoad(ItemStack stack) {
+        super.verifyComponentsAfterLoad(stack);
+        if (stack.has(FlaskComponents.FLASK)) {
+            Flasks.alignRarity(Services.PLATFORM.currentRegistries(), stack);
+        }
+    }
+
+    /**
+     * Rarity by definition for flasks in a player's inventory (server): catches stacks made without a copy, e.g. by
+     * {@code /give} with components. Equipped flasks are aligned by the slot mod's tick (loader module).
+     */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        if (!level.isClientSide()) {
+            Flasks.alignRarity(level.registryAccess(), stack);
+        }
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         ResourceKey<FlaskDefinition> key = Flasks.key(stack);
@@ -72,12 +99,13 @@ public class FlaskItem extends Item {
         ResourceKey<FlaskDefinition> key = Flasks.key(stack);
         FlaskDefinition def = Flasks.validDefinition(registries, stack);
         if (key == null) {
-            lines.add(Component.translatable("tooltip.flaskborne.no_definition").withStyle(ChatFormatting.GRAY));
+            // red: the flask does nothing, the player should see that at once (phase 6.5)
+            lines.add(Component.translatable("tooltip.flaskborne.no_definition").withStyle(ChatFormatting.RED));
             return;
         }
         if (def == null) {
             lines.add(Component.translatable("tooltip.flaskborne.unknown", key.location().toString())
-                    .withStyle(ChatFormatting.GRAY));
+                    .withStyle(ChatFormatting.RED));
             return;
         }
         int quality = Flasks.quality(stack);

@@ -6,15 +6,22 @@ import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
 import com.drehverschluss.flaskborne.drink.RecoveryDisplay;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
+import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
 import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 /**
  * Server start and login: the server config is read, the loaded flask definitions and the flask slots of a player are
@@ -41,6 +48,42 @@ public final class FlaskServerEvents {
                 RecoveryDisplay.removeAll(player);
             }
         });
+        // rarity by definition (phase 6.5) for the stored results of recipes (JEI shows them, e.g. a pack's recipe of a
+        // tier 2 flask): recipes are read while a world loads, before the flask definitions can be looked up
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> alignRecipeResults(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, e -> {
+            if (e.getPlayer() == null) {
+                alignRecipeResults(e.getPlayerList().getServer());
+            }
+        });
+        // rarity by definition (phase 6.5) for flasks in chests and other containers: stacks that never went through a
+        // copy (loot with minecraft:set_components, /item replace) are aligned when a player opens the container
+        NeoForge.EVENT_BUS.addListener(PlayerContainerEvent.Open.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer player) {
+                for (Slot slot : e.getContainer().slots) {
+                    Flasks.alignRarity(player.registryAccess(), slot.getItem());
+                }
+            }
+        });
+    }
+
+    /** Gives the stored flask results of all recipes the rarity of their definition; returns how many were changed. */
+    static int alignRecipeResults(MinecraftServer server) {
+        int changed = 0;
+        for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) {
+            try {
+                ItemStack result = holder.value().getResultItem(server.registryAccess());
+                if (Flasks.alignRarity(server.registryAccess(), result)) {
+                    changed++;
+                }
+            } catch (RuntimeException e) {
+                // a recipe of another mod that cannot give its result without a real input: not a flask recipe
+            }
+        }
+        if (changed > 0) {
+            Constants.LOG.debug("Rarity of {} flask recipe result(s) set by definition", changed);
+        }
+        return changed;
     }
 
     /** The server config values the client needs itself, to one player. */
@@ -71,6 +114,9 @@ public final class FlaskServerEvents {
                 invalid++;
                 Constants.LOG.warn("Flask definition {} is invalid, flasks of it count as unknown: {}",
                         holder.key().location(), String.join("; ", problems));
+            }
+            for (String warning : holder.value().warnings()) {
+                Constants.LOG.warn("Flask definition {}: {}", holder.key().location(), warning);
             }
         }
         Constants.LOG.info("Loaded {} flask definitions ({} invalid)", registry.get().size(), invalid);

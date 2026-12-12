@@ -5,7 +5,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Rarity;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * One flask definition from the datapack registry {@code flaskborne:flask}
@@ -28,9 +31,13 @@ import net.minecraft.resources.ResourceLocation;
  * @param instantShare  share of the amount given at once (0 = all over time, 1 = all instant)
  * @param model         item model, e.g. {@code flaskborne:item/flask/life_overtime_t1}
  *                      ({@code assets/<ns>/models/item/flask/<id>.json})
+ * @param rarityName    optional: name of an item rarity ({@code common}, {@code uncommon}, {@code rare}, {@code epic} or
+ *                      one added by a mod through NeoForge's enum extension); empty = by tier ({@link #rarity()}). A name
+ *                      that is not known only gives a warning ({@link #warnings()}), the definition stays valid.
  */
 public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges, int chargesPerUse, float amount,
-                              float amountPercent, int durationTicks, float instantShare, ResourceLocation model) {
+                              float amountPercent, int durationTicks, float instantShare, ResourceLocation model,
+                              String rarityName) {
     /** Marker for a missing or unreadable id field. */
     public static final ResourceLocation MISSING_ID = Constants.id("missing");
     /** Marker for a missing or unreadable whole-number field. */
@@ -45,7 +52,8 @@ public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges,
             Codec.FLOAT.lenientOptionalFieldOf("amount_percent", Float.NaN).forGetter(FlaskDefinition::amountPercent),
             Codec.INT.lenientOptionalFieldOf("duration_ticks", MISSING_INT).forGetter(FlaskDefinition::durationTicks),
             Codec.FLOAT.lenientOptionalFieldOf("instant_share", Float.NaN).forGetter(FlaskDefinition::instantShare),
-            ResourceLocation.CODEC.lenientOptionalFieldOf("model", MISSING_ID).forGetter(FlaskDefinition::model)
+            ResourceLocation.CODEC.lenientOptionalFieldOf("model", MISSING_ID).forGetter(FlaskDefinition::model),
+            Codec.STRING.lenientOptionalFieldOf("rarity", "").forGetter(FlaskDefinition::rarityName)
     ).apply(i, FlaskDefinition::new));
 
     /** Everything that is wrong with this definition; empty = valid. */
@@ -97,6 +105,57 @@ public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges,
             out.add("'model' is missing or not an id");
         }
         return out;
+    }
+
+    /**
+     * Problems that do not make the definition invalid (one WARN line each when the server starts): an unknown
+     * {@code rarity} name (the rarity by tier is used then).
+     */
+    public List<String> warnings() {
+        List<String> out = new ArrayList<>();
+        if (!rarityName.isEmpty() && namedRarity() == null) {
+            out.add("unknown 'rarity' '" + rarityName + "', the rarity by tier is used ("
+                    + rarityByTier(tier).getSerializedName() + "; known: "
+                    + java.util.Arrays.stream(Rarity.values()).map(Rarity::getSerializedName).toList() + ")");
+        }
+        return out;
+    }
+
+    /**
+     * The item rarity of flasks of this definition (component {@code minecraft:rarity}, the color of the name): the
+     * {@code rarity} field if it names a known rarity, otherwise by tier: 1 common, 2 uncommon, 3 rare, 4 and up epic.
+     */
+    public Rarity rarity() {
+        Rarity named = namedRarity();
+        return named != null ? named : rarityByTier(tier);
+    }
+
+    /** The rarity the {@code rarity} field names (case ignored), or null if it is empty or not known. */
+    @Nullable
+    private Rarity namedRarity() {
+        if (rarityName.isEmpty()) {
+            return null;
+        }
+        String name = rarityName.toLowerCase(Locale.ROOT);
+        for (Rarity rarity : Rarity.values()) {
+            // values() includes rarities other mods add with NeoForge's enum extension
+            if (rarity.getSerializedName().equals(name)) {
+                return rarity;
+            }
+        }
+        return null;
+    }
+
+    /** 1 common, 2 uncommon, 3 rare, 4 and up epic; a missing or invalid tier counts as common. */
+    public static Rarity rarityByTier(int tier) {
+        if (tier >= 4) {
+            return Rarity.EPIC;
+        }
+        return switch (tier) {
+            case 3 -> Rarity.RARE;
+            case 2 -> Rarity.UNCOMMON;
+            default -> Rarity.COMMON;
+        };
     }
 
     public boolean isValid() {

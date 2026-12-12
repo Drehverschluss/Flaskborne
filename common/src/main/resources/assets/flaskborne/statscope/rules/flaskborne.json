@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "categories": {
+    "tags": [ { "tag": "statscope:template/flask", "template": "flask" } ]
+  },
+  "line_rules": [
+    { "id": "flaskborne_tier", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.tier", "scope": "outer" }, "section": "type", "join": true },
+    { "id": "flaskborne_effect", "source": "flaskborne",
+      "match": { "key_prefix": "tooltip.flaskborne.restore.", "scope": "outer" }, "section": "effects", "order": 0 },
+    { "id": "flaskborne_charges", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.charges", "scope": "outer" }, "section": "effects", "order": 10 },
+    { "id": "flaskborne_quality", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.quality", "scope": "outer" }, "section": "effects", "order": 20 },
+    { "id": "flaskborne_invalid", "source": "flaskborne",
+      "match": { "key_pattern": "^tooltip\\.flaskborne\\.(unknown|no_definition)$", "scope": "outer" }, "section": "effects", "order": -10 },
+    { "id": "flaskborne_definition_id", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.id", "scope": "outer" }, "section": "footer", "order": 80 },
+    { "id": "flaskborne_drink_key", "source": "flaskborne",
+      "match": { "key": "tooltip.flaskborne.drink_key", "scope": "outer" }, "section": "footer", "order": 89 }
+  ]
+}

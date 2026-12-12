@@ -47,6 +47,7 @@
   "flaskborne.format.decimal_separator": ".",
   "curios.identifier.flask": "Flask",
   "accessories.slot.flask": "Flask",
+  "accessories.slot_group.flasks": "Flasks",
   "commands.flaskborne.fill.success": "Filled %s flask(s) of %s player(s)",
   "commands.flaskborne.charges.success": "Slot %s of %s: %s / %s charges",
   "commands.flaskborne.no_such_slot": "%s has no flask slot %s (flask slots: %s)",

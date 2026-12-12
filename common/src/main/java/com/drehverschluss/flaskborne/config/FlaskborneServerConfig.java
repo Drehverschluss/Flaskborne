@@ -17,6 +17,9 @@ public final class FlaskborneServerConfig {
             "Charges every equipped flask gets when its wearer kills a monster.");
     public static final ConfigKey.Int PER_MINIBOSS_KILL = new ConfigKey.Int(CHARGES, "perMinibossKill", 15, 0, 10000,
             "Charges for killing a miniboss (entity type tag flaskborne:minibosses).");
+    public static final ConfigKey.Int PER_ANIMAL_KILL = new ConfigKey.Int(CHARGES, "perAnimalKill", 1, 0, 10000,
+            "Charges for killing an animal without an owner (pig, cow, chicken ... and entity type tag flaskborne:animals).",
+            "An animal that is also a monster (hoglin) gives perKill. Counts into maxPerSecondFromKills. 0 = animals give nothing.");
     public static final ConfigKey.Int PER_BOSS_KILL = new ConfigKey.Int(CHARGES, "perBossKill", 30, 0, 10000,
             "Charges for killing a boss (entity type tag flaskborne:bosses; a type in both tags counts as a boss).");
     public static final ConfigKey.Int PER_BOSS_HIT = new ConfigKey.Int(CHARGES, "perBossHit", 2, 0, 10000,
@@ -24,7 +27,7 @@ public final class FlaskborneServerConfig {
     public static final ConfigKey.Int BOSS_HIT_COOLDOWN_TICKS = new ConfigKey.Int(CHARGES, "bossHitCooldownTicks", 40, 0, 72000,
             "Boss hits give charges at most once per this many ticks per player, over all bosses together (20 ticks = 1 s).");
     public static final ConfigKey.Int MAX_PER_SECOND_FROM_KILLS = new ConfigKey.Int(CHARGES, "maxPerSecondFromKills", 10, 0, 10000,
-            "Most charges per player and second from normal kills (an area spell can kill many monsters at once).",
+            "Most charges per player and second from normal kills of monsters and animals (an area spell can kill many at once).",
             "Kills of bosses and minibosses do not count and are never capped. 0 = no cap.");
     public static final ConfigKey.Bool FAKE_PLAYERS = new ConfigKey.Bool(CHARGES, "fakePlayers", false,
             "true: kills and hits of fake players (Create deployers, MineColonies citizens, mob farms) also give charges.");
@@ -61,13 +64,13 @@ public final class FlaskborneServerConfig {
                     "Values that are not valid (wrong type, out of range) fall back to their default; the old file is kept as",
                     "server.json.bak. Missing keys are added with their default, unknown keys are removed.",
                     "Which monsters count, and which are bosses or minibosses, comes from entity type tags in data packs:",
-                    "flaskborne:grants_charges, flaskborne:no_charges, flaskborne:bosses, flaskborne:minibosses."),
+                    "flaskborne:grants_charges, flaskborne:no_charges, flaskborne:bosses, flaskborne:minibosses, flaskborne:animals."),
             List.of(new ConfigSpec.Section(CHARGES, "How flasks get their charges back. Only equipped flasks get charges."),
                     new ConfigSpec.Section(FLASKS, "Flasks on death and respawn, and equipping."),
                     new ConfigSpec.Section(RECOVERY, "Effects over time (the part of a sip that is not instant)."),
                     new ConfigSpec.Section(DRINK, "Drinking."),
                     new ConfigSpec.Section(DISPLAY, "What other players and mods can see of a running flask.")),
-            List.of(PER_KILL, PER_MINIBOSS_KILL, PER_BOSS_KILL, PER_BOSS_HIT, BOSS_HIT_COOLDOWN_TICKS,
+            List.of(PER_KILL, PER_ANIMAL_KILL, PER_MINIBOSS_KILL, PER_BOSS_KILL, PER_BOSS_HIT, BOSS_HIT_COOLDOWN_TICKS,
                     MAX_PER_SECOND_FROM_KILLS, FAKE_PLAYERS, REFILL_ON_RESPAWN, KEEP_ON_DEATH, ONE_PER_EFFECT,
                     STEP_TICKS, MAX_ENTRIES, PARTICLES, MOB_EFFECT));
 
@@ -82,6 +85,10 @@ public final class FlaskborneServerConfig {
 
     public static int perKill() {
         return values.get(PER_KILL);
+    }
+
+    public static int perAnimalKill() {
+        return values.get(PER_ANIMAL_KILL);
     }
 
     public static int perMinibossKill() {

@@ -62,6 +62,17 @@ public final class FlaskCurio implements ICurioItem {
         return getDropRule(slotContext, source, recentlyHit, stack);
     }
 
+    /**
+     * Rarity by definition for equipped flasks (server, phase 6.5): only {@code stack.set} on the stack in the slot,
+     * so nothing is unequipped and the charges stay (concept 3.1).
+     */
+    @Override
+    public void curioTick(SlotContext slotContext, ItemStack stack) {
+        if (slotContext != null && slotContext.entity() != null && !slotContext.entity().level().isClientSide()) {
+            Flasks.alignRarity(slotContext.entity().level().registryAccess(), stack);
+        }
+    }
+
     @Override
     public void onEquip(SlotContext slotContext, ItemStack prevStack, ItemStack stack) {
         if (isRealChange(prevStack, stack)) {

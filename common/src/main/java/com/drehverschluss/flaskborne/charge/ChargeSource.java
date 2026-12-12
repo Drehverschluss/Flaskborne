@@ -4,6 +4,11 @@ package com.drehverschluss.flaskborne.charge;
 public enum ChargeSource {
     /** A normal monster (or something in {@code flaskborne:grants_charges}); capped per second. */
     KILL,
+    /**
+     * An animal without an owner ({@code net.minecraft.world.entity.animal.Animal} or {@code flaskborne:animals}) that is
+     * no monster; capped per second together with {@link #KILL}.
+     */
+    ANIMAL_KILL,
     /** A miniboss ({@code flaskborne:minibosses}), never capped. */
     MINIBOSS_KILL,
     /** A boss ({@code flaskborne:bosses}), never capped. */

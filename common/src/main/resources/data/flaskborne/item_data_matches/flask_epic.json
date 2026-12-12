@@ -1,0 +1,11 @@
+{
+  "item_id": "flaskborne:flask",
+  "conditions": [
+    { "path": "components.minecraft:rarity", "type": "equals", "value": "epic" }
+  ],
+  "rarity": 4,
+  "priority": -100,
+  "enabled": true,
+  "fuzzy_match": false,
+  "description": "Flaskborne: flasks with the item rarity epic (tier 4 by default) are RarityCore tier 4. Rules of a pack with a higher priority win."
+}

@@ -40,6 +40,6 @@ public final class FlaskLoot {
         if (keys.isEmpty()) {
             return ItemStack.EMPTY;
         }
-        return Flasks.create(keys.get(random.nextInt(keys.size())));
+        return Flasks.create(registries, keys.get(random.nextInt(keys.size())));
     }
 }

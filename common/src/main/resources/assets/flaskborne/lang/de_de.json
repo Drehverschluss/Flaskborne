@@ -47,6 +47,7 @@
   "flaskborne.format.decimal_separator": ",",
   "curios.identifier.flask": "Fläschchen",
   "accessories.slot.flask": "Fläschchen",
+  "accessories.slot_group.flasks": "Fläschchen",
   "commands.flaskborne.fill.success": "%s Fläschchen von %s Spieler(n) aufgefüllt",
   "commands.flaskborne.charges.success": "Platz %s von %s: %s / %s Ladungen",
   "commands.flaskborne.no_such_slot": "%s hat keinen Fläschchen-Platz %s (Fläschchen-Plätze: %s)",

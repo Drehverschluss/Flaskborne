@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
  *   <li>{@code flaskborne:minibosses} - more charges on death (a type in both tags counts as a boss)</li>
  *   <li>{@code flaskborne:grants_charges} - counts as a victim although it is no monster (empty)</li>
  *   <li>{@code flaskborne:no_charges} - never gives charges, not even as a boss (empty)</li>
+ *   <li>{@code flaskborne:animals} - counts as an animal although it is no {@code Animal}, e.g. animals of mods (empty)</li>
  * </ul>
  */
 public final class FlaskTags {
@@ -19,6 +20,7 @@ public final class FlaskTags {
     public static final TagKey<EntityType<?>> MINIBOSSES = tag("minibosses");
     public static final TagKey<EntityType<?>> GRANTS_CHARGES = tag("grants_charges");
     public static final TagKey<EntityType<?>> NO_CHARGES = tag("no_charges");
+    public static final TagKey<EntityType<?>> ANIMALS = tag("animals");
 
     private FlaskTags() {}
 

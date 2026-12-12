@@ -16,6 +16,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import com.drehverschluss.flaskborne.loot.RandomFlaskFunction;
 import com.drehverschluss.flaskborne.recycle.FlaskMaterials;
 import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
@@ -77,13 +78,14 @@ public final class FlaskborneRegistries {
     public static final DeferredItem<FlaskItem> FLASK =
             ITEMS.registerItem("flask", FlaskItem::new, new Item.Properties().stacksTo(1));
 
-    /** Recycling items (concept 5.1), each with one tooltip line. */
+    /** Recycling items (concept 5.1), each with one tooltip line. Rarity fixed per item: the tempered bead is uncommon. */
     public static final DeferredItem<MaterialItem> FLASK_SHARD = ITEMS.registerItem("flask_shard",
-            p -> new MaterialItem(p, "tooltip.flaskborne.flask_shard"));
+            p -> new MaterialItem(p, "tooltip.flaskborne.flask_shard"), new Item.Properties().rarity(Rarity.COMMON));
     public static final DeferredItem<MaterialItem> UNFIRED_BEAD = ITEMS.registerItem("unfired_bead",
-            p -> new MaterialItem(p, "tooltip.flaskborne.unfired_bead"));
+            p -> new MaterialItem(p, "tooltip.flaskborne.unfired_bead"), new Item.Properties().rarity(Rarity.COMMON));
     public static final DeferredItem<MaterialItem> TEMPERED_BEAD = ITEMS.registerItem("tempered_bead",
-            p -> new MaterialItem(p, "tooltip.flaskborne.tempered_bead", FlaskQualityRecipe::shownArgs));
+            p -> new MaterialItem(p, "tooltip.flaskborne.tempered_bead", FlaskQualityRecipe::shownArgs),
+            new Item.Properties().rarity(Rarity.UNCOMMON));
 
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Constants.MOD_ID);

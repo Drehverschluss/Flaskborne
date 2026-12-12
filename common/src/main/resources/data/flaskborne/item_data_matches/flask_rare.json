@@ -1,0 +1,11 @@
+{
+  "item_id": "flaskborne:flask",
+  "conditions": [
+    { "path": "components.minecraft:rarity", "type": "equals", "value": "rare" }
+  ],
+  "rarity": 3,
+  "priority": -100,
+  "enabled": true,
+  "fuzzy_match": false,
+  "description": "Flaskborne: flasks with the item rarity rare (tier 3 by default) are RarityCore tier 3. Rules of a pack with a higher priority win."
+}
