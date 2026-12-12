@@ -8,7 +8,10 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 displayURL="https://github.com/Drehverschluss/Flaskborne"
+logoFile="flaskborne_logo.png"
+logoBlur=false
 authors="${mod_authors}"
+credits="Optional support for RunelessRPG, JEI, RarityCore, Statscope, Accessories, Lootr and Spell Engine uses their public API, data files or reflection only; no code or textures of these mods are copied or bundled. The flasks are inspired by Path of Exile and not affiliated with it. See CREDITS.md in the source repository."
 description='''${mod_description}'''
 
 [[dependencies.${mod_id}]]
@@ -43,5 +46,12 @@ description='''${mod_description}'''
     modId="runelessrpg"
     type="optional"
     versionRange="${runelessrpg_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="raritycore"
+    type="optional"
+    versionRange="${raritycore_version_range}"
     ordering="NONE"
     side="BOTH"

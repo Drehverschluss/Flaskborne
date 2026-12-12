@@ -112,6 +112,7 @@ processResources {
             'curios_version_range'   : curios_version_range,
             'jei_version_range'      : jei_version_range,
             'runelessrpg_version_range': runelessrpg_version_range,
+            'raritycore_version_range': raritycore_version_range,
     ]
 
     // A fabric module would add 'fabric.mod.json' here (plus its fabric_* properties above).

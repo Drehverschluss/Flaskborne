@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_flask_shard": {
+      "conditions": {
+        "items": [
+          {
+            "items": "flaskborne:flask_shard"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "flaskborne:unfired_bead"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_flask_shard"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "flaskborne:unfired_bead"
+    ]
+  }
+}

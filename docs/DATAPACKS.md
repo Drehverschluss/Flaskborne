@@ -57,6 +57,8 @@ All in `data/flaskborne/recipe/`. Override a file with the same path to change i
 | `tempered_bead.json` | Unfired Bead in the furnace: Tempered Bead (200 ticks) |
 | `flask_quality.json` | Quality in the smithing table (see below) |
 
+**Recipe book:** like vanilla, the recipes are unlocked by recipe advancements in `data/flaskborne/advancement/recipes/misc/` (no toast of their own, only the vanilla "New Recipes Unlocked"): the four tier 1 recipes as soon as the player has a glass bottle, `unfired_bead` with a Flask Shard, `tempered_bead` with an Unfired Bead. The mana ones carry the same `neoforge:mod_loaded` condition as their recipes. Breaking down and the smithing upgrade are special recipes and never show in the recipe book (JEI shows them). If you change a recipe's ingredients, change the trigger item in its advancement too; if you remove a recipe, remove its advancement with the same `neoforge:false` condition.
+
 ### Breaking down: `flaskborne:flask_salvage`
 
 A flask alone in the crafting grid breaks down into shards. How many depends only on the tier of its definition; charges and quality do not count. A tier that is not in the map gives nothing, and so does an unknown flask. If your pack adds tiers, add them to the map.
@@ -85,6 +87,15 @@ Smithing table with an **empty** template slot, a flask in the base slot and a T
   "max_quality": 20
 }
 ```
+
+## Number of slots
+
+The slot type `flask` has 2 places by default. To change it, override **both** files (in a data pack with the same paths):
+
+- `data/flaskborne/curios/slots/flask.json`: `{ "size": 3, "order": 50, "icon": "flaskborne:slot/empty_flask_slot" }`
+- `data/flaskborne/accessories/slot/flask.json`: `{ "amount": 3, "operation": "set", "order": 50, "icon": "flaskborne:slot/empty_flask_slot" }`
+
+With Accessories and the Accessories Compatibility Layer, the Curios file alone is not enough: the layer only takes the Curios size for slots Accessories already knows, and without `"operation": "set"` Accessories drops the amount. Curios alone ignores the Accessories file. The player is listed directly in `data/flaskborne/curios/entities/flask.json` (`"minecraft:player"`); do not replace it with an entity tag, because tag entries do not reach Accessories through the layer. There are keys for slots 1 to 5; a sixth slot works, but has no key. On login, Flaskborne writes the number of flask slots of the player to the log.
 
 ## Boss drops
 
