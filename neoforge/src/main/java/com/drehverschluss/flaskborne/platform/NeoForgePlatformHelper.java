@@ -2,11 +2,14 @@ package com.drehverschluss.flaskborne.platform;
 
 import com.drehverschluss.flaskborne.client.ClientRegistries;
 import com.drehverschluss.flaskborne.platform.services.IPlatformHelper;
+import java.nio.file.Path;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.fml.util.thread.EffectiveSide;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.jetbrains.annotations.Nullable;
@@ -36,5 +39,15 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.registryAccess();
+    }
+
+    @Override
+    public Path getConfigDir() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public boolean isFakePlayer(ServerPlayer player) {
+        return player.isFakePlayer();
     }
 }

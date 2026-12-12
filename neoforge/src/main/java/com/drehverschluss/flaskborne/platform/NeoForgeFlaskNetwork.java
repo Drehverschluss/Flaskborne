@@ -5,6 +5,7 @@ import com.drehverschluss.flaskborne.drink.SlotTiming;
 import com.drehverschluss.flaskborne.network.DrinkPayload;
 import com.drehverschluss.flaskborne.network.DrinkResultPayload;
 import com.drehverschluss.flaskborne.network.RecoveryTimingsPayload;
+import com.drehverschluss.flaskborne.network.ServerSettingsPayload;
 import com.drehverschluss.flaskborne.platform.services.IFlaskNetwork;
 import java.util.Collection;
 import java.util.List;
@@ -25,5 +26,10 @@ public class NeoForgeFlaskNetwork implements IFlaskNetwork {
     @Override
     public void sendTimings(ServerPlayer player, Collection<SlotTiming> timings) {
         PacketDistributor.sendToPlayer(player, new RecoveryTimingsPayload(List.copyOf(timings)));
+    }
+
+    @Override
+    public void sendServerSettings(ServerPlayer player, boolean onePerEffect) {
+        PacketDistributor.sendToPlayer(player, new ServerSettingsPayload(onePerEffect));
     }
 }

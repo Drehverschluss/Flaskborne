@@ -32,6 +32,8 @@ public final class FlaskNetwork {
                     (payload, context) -> ClientPayloads.onDrinkResult(payload));
             registrar.playToClient(RecoveryTimingsPayload.TYPE, RecoveryTimingsPayload.STREAM_CODEC,
                     (payload, context) -> ClientPayloads.onTimings(payload));
+            registrar.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.STREAM_CODEC,
+                    (payload, context) -> ClientPayloads.onServerSettings(payload));
         });
     }
 

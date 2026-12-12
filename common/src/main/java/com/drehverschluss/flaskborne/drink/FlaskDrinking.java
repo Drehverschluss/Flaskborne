@@ -1,6 +1,8 @@
 package com.drehverschluss.flaskborne.drink;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
+import com.drehverschluss.flaskborne.flask.EquippedFlasks;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.FlaskEffect;
 import com.drehverschluss.flaskborne.flask.FlaskEffects;
@@ -18,12 +20,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A sip from a flask slot (server side, concept 3.2): check the slot, take the charges, give the instant share at once
  * and the rest over the duration, sound and particles. Drinking at full life or mana is allowed (concept 3.2): the
- * charges are used and the effect runs anyway.
+ * charges are used and the effect runs anyway. With {@code flasks.onePerEffect} on, a flask whose effect a lower slot
+ * already has counts as invalid ({@link EquippedFlasks#blockedByLowerSlot}).
  */
 public final class FlaskDrinking {
-    /** Particles of one sip, seen by everyone around. Config in phase 4. */
-    public static final int PARTICLES = 6;
-
     private FlaskDrinking() {}
 
     /**
@@ -48,7 +48,7 @@ public final class FlaskDrinking {
         }
         FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
         FlaskEffect effect = def == null ? null : FlaskEffects.get(def.effect());
-        if (def == null || effect == null || !effect.available()) {
+        if (def == null || effect == null || !effect.available() || EquippedFlasks.blockedByLowerSlot(player, slot, def)) {
             return DrinkResult.INVALID_FLASK;
         }
         int charges = Flasks.charges(stack, def);
@@ -74,10 +74,11 @@ public final class FlaskDrinking {
     static void playEffects(ServerPlayer player, FlaskEffect effect) {
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), FlaskSounds.DRINK, SoundSource.PLAYERS,
                 1.0F, 0.9F + player.getRandom().nextFloat() * 0.2F);
-        if (player.level() instanceof ServerLevel level) {
+        int particles = FlaskborneServerConfig.particles();
+        if (particles > 0 && player.level() instanceof ServerLevel level) {
             level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, effect.color()),
                     player.getX(), player.getY() + player.getBbHeight() * 0.6, player.getZ(),
-                    PARTICLES, 0.3, 0.35, 0.3, 0.0);
+                    particles, 0.3, 0.35, 0.3, 0.0);
         }
     }
 }

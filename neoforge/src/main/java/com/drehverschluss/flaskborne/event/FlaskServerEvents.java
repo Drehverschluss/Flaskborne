@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.event;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.platform.Services;
@@ -12,7 +13,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
-/** Server side checks: the loaded flask definitions and the flask slots of a player at login. */
+/**
+ * Server start and login: the server config is read, the loaded flask definitions and the flask slots of a player are
+ * checked, and the player gets the settings the client needs ({@code flaskborne:server_settings}).
+ */
 public final class FlaskServerEvents {
     /** Slots the mod's own slot files ask for (curios/slots/flask.json and accessories/slot/flask.json). */
     static final int DEFAULT_SLOTS = 2;
@@ -20,12 +24,26 @@ public final class FlaskServerEvents {
     private FlaskServerEvents() {}
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> checkDefinitions(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> {
+            FlaskborneServerConfig.load();
+            checkDefinitions(e.getServer());
+        });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer player) {
                 checkSlots(player);
+                sendSettings(player);
             }
         });
+    }
+
+    /** The server config values the client needs itself, to one player. */
+    public static void sendSettings(ServerPlayer player) {
+        Services.NETWORK.sendServerSettings(player, FlaskborneServerConfig.onePerEffect(false));
+    }
+
+    /** After {@code /flaskborne reload}: the settings to every player. */
+    public static void sendSettingsToAll(MinecraftServer server) {
+        server.getPlayerList().getPlayers().forEach(FlaskServerEvents::sendSettings);
     }
 
     /** One WARN line per invalid definition; such a flask shows as "Unknown Flask" and is never changed. */

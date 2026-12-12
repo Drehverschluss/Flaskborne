@@ -2,6 +2,7 @@ package com.drehverschluss.flaskborne;
 
 import com.drehverschluss.flaskborne.command.FlaskborneCommand;
 import com.drehverschluss.flaskborne.curios.FlaskCurio;
+import com.drehverschluss.flaskborne.event.FlaskChargeEvents;
 import com.drehverschluss.flaskborne.event.FlaskDrinkEvents;
 import com.drehverschluss.flaskborne.event.FlaskServerEvents;
 import com.drehverschluss.flaskborne.network.FlaskNetwork;
@@ -23,6 +24,7 @@ public class FlaskborneNeoForge {
         modEventBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(FlaskCurio::register));
         FlaskServerEvents.register();
         FlaskDrinkEvents.register();
+        FlaskChargeEvents.register();
         FlaskborneCommand.register();
     }
 }

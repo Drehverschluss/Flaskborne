@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#loot_n_explore:generals", "required": false },
+    { "id": "minecraft:elder_guardian", "required": false },
+    { "id": "mowziesmobs:naga", "required": false },
+    { "id": "alexsmobs:warped_mosco", "required": false },
+    { "id": "friendsandfoes:wildfire", "required": false },
+    { "id": "cataclysm:amethyst_crab", "required": false },
+    { "id": "cataclysm:aptrgangr", "required": false },
+    { "id": "cataclysm:clawdian", "required": false },
+    { "id": "cataclysm:coral_golem", "required": false },
+    { "id": "cataclysm:coralssus", "required": false },
+    { "id": "cataclysm:ender_golem", "required": false },
+    { "id": "cataclysm:ignited_revenant", "required": false },
+    { "id": "cataclysm:kobolediator", "required": false },
+    { "id": "cataclysm:the_prowler", "required": false },
+    { "id": "cataclysm:wadjet", "required": false }
+  ]
+}

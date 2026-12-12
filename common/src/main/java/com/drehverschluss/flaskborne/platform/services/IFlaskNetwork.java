@@ -18,4 +18,10 @@ public interface IFlaskNetwork {
      * the list have none ({@code flaskborne:recovery_timings}). Sent when an effect starts or ends.
      */
     void sendTimings(ServerPlayer player, Collection<SlotTiming> timings);
+
+    /**
+     * Server: the server config values the client needs itself ({@code flaskborne:server_settings}); on login and after
+     * {@code /flaskborne reload}. Only {@code flasks.onePerEffect} (slot checks while dragging run on the client too).
+     */
+    void sendServerSettings(ServerPlayer player, boolean onePerEffect);
 }

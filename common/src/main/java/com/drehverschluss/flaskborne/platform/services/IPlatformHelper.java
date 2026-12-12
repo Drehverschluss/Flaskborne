@@ -1,6 +1,8 @@
 package com.drehverschluss.flaskborne.platform.services;
 
+import java.nio.file.Path;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 
 /** Facts about the loader and the installed mods. */
@@ -26,4 +28,13 @@ public interface IPlatformHelper {
      */
     @Nullable
     RegistryAccess currentRegistries();
+
+    /** The game's config folder ({@code config/}); Flaskborne's files are in {@code config/flaskborne/}. */
+    Path getConfigDir();
+
+    /**
+     * Is this a fake player (Create deployer, MineColonies citizen, other machines)? NeoForge: {@code isFakePlayer()},
+     * true for every {@code FakePlayer}. The UUID cannot tell: deployers and MineColonies use the owner's UUID.
+     */
+    boolean isFakePlayer(ServerPlayer player);
 }

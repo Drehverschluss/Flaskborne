@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.drink;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.FlaskEffect;
 import java.util.ArrayList;
@@ -17,10 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
  * on death the loader clears the list (the attachment is not copied to the respawned player).
  */
 public final class FlaskRecoveries {
-    /** Credit every STEP_TICKS ticks: every call of the mana API is one event + one packet (concept 3.2). Config in phase 4. */
-    public static final int STEP_TICKS = 5;
-    /** Most running entries per player, as a guard. A new sip beyond it finishes the oldest one at once. Config in phase 4. */
-    public static final int MAX_ENTRIES = 32;
+    // Step length (recovery.stepTicks: every call of the mana API is one event + one packet, concept 3.2) and the most
+    // running entries per player (recovery.maxEntries, a guard) come from the server config.
 
     /** Step amounts are multiples of 1/STEP_GRID (exact in float, health is a float). */
     static final double STEP_GRID = 64;
@@ -37,10 +36,11 @@ public final class FlaskRecoveries {
         return entries.isEmpty();
     }
 
-    /** Adds a sip over time. Beyond {@link #MAX_ENTRIES} the oldest entry gives its rest at once and ends. */
+    /** Adds a sip over time. Beyond {@code recovery.maxEntries} the oldest entry gives its rest at once and ends. */
     public ActiveRecovery add(ServerPlayer player, FlaskEffect effect, double amount, int ticks, int slot,
                               ResourceKey<FlaskDefinition> definition) {
-        while (entries.size() >= MAX_ENTRIES) {
+        int maxEntries = FlaskborneServerConfig.maxEntries();
+        while (!entries.isEmpty() && entries.size() >= maxEntries) {
             ActiveRecovery oldest = entries.remove(0);
             Constants.LOG.debug("Too many running flask effects for {}, finishing the oldest at once: {}",
                     player.getGameProfile().getName(), oldest);
@@ -52,16 +52,17 @@ public final class FlaskRecoveries {
     }
 
     /**
-     * One server tick: every STEP_TICKS ticks each entry gets its share so far; the last step gets exactly the rest,
+     * One server tick: every {@code recovery.stepTicks} ticks each entry gets its share so far; the last step gets exactly the rest,
      * so the sum is always the full amount. Returns true if an entry ended (the client timings changed).
      */
     public boolean tick(ServerPlayer player) {
         boolean ended = false;
+        int stepTicks = FlaskborneServerConfig.stepTicks();
         for (int i = 0; i < entries.size(); i++) {
             ActiveRecovery entry = entries.get(i);
             entry.elapsed++;
             boolean last = entry.elapsed >= entry.totalTicks;
-            if (!last && entry.elapsed % STEP_TICKS != 0) {
+            if (!last && entry.elapsed % stepTicks != 0) {
                 continue;
             }
             // steps on a 1/64 grid: exact in float, so health adds up without residue (8 in 12 steps gives 12.000001

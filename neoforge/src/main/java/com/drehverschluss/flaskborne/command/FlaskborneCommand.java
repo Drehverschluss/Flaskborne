@@ -1,5 +1,9 @@
 package com.drehverschluss.flaskborne.command;
 
+import com.drehverschluss.flaskborne.config.ConfigValues;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
+import com.drehverschluss.flaskborne.config.JsonConfigFile;
+import com.drehverschluss.flaskborne.event.FlaskServerEvents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.platform.Services;
@@ -24,6 +28,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /flaskborne fill [<targets>]} - every equipped flask full</li>
  *   <li>{@code /flaskborne charges <targets> <slot> <value>} - charges of one slot (slot from 1, value kept in range)</li>
  *   <li>{@code /flaskborne info [<target>]} - slots with definition, charges, quality</li>
+ *   <li>{@code /flaskborne reload} - reads {@code config/flaskborne/server.json} again</li>
  * </ul>
  * Charges are changed on the stack in the slot, so the slot mod syncs them to the client.
  */
@@ -48,10 +53,32 @@ public final class FlaskborneCommand {
                                                 .executes(c -> charges(c, EntityArgument.getPlayers(c, "targets"),
                                                         IntegerArgumentType.getInteger(c, "slot"),
                                                         IntegerArgumentType.getInteger(c, "value")))))))
+                .then(Commands.literal("reload")
+                        .executes(FlaskborneCommand::reload))
                 .then(Commands.literal("info")
                         .executes(c -> info(c, c.getSource().getPlayerOrException()))
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(c -> info(c, EntityArgument.getPlayer(c, "target"))))));
+    }
+
+    private static int reload(CommandContext<CommandSourceStack> c) {
+        ConfigValues before = FlaskborneServerConfig.values();
+        JsonConfigFile.Result result = FlaskborneServerConfig.load();
+        List<String> changes = FlaskborneServerConfig.changesFrom(before);
+        FlaskServerEvents.sendSettingsToAll(c.getSource().getServer());
+        String path = FlaskborneServerConfig.SPEC.displayPath();
+        if (result.broken() != null) {
+            c.getSource().sendFailure(Component.translatable("commands.flaskborne.reload.broken", path,
+                    result.backup() == null ? "-" : result.backup()));
+        } else if (result.warnings() > 0) {
+            c.getSource().sendFailure(Component.translatable("commands.flaskborne.reload.warnings", path, result.warnings(),
+                    result.backup() == null ? "-" : result.backup()));
+        }
+        Component message = changes.isEmpty()
+                ? Component.translatable("commands.flaskborne.reload.unchanged", path)
+                : Component.translatable("commands.flaskborne.reload.changed", path, String.join(", ", changes));
+        c.getSource().sendSuccess(() -> message, true);
+        return changes.size();
     }
 
     private static int fill(CommandContext<CommandSourceStack> c, Collection<ServerPlayer> players) {

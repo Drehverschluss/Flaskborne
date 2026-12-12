@@ -1,9 +1,12 @@
 package com.drehverschluss.flaskborne.curios;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
+import com.drehverschluss.flaskborne.flask.EquippedFlasks;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import java.util.Objects;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
@@ -13,14 +16,14 @@ import top.theillusivec4.curios.api.type.capability.ICurioItem;
 /**
  * Curio behaviour of the flask. Which items fit the slot is decided by the item tag {@code curios:flask}; this class
  * keeps the flask out of every other slot (it could otherwise get in through {@code #curios:curio}).
+ * <p>
+ * {@code flasks.onePerEffect}: {@link #canEquip} refuses a flask whose effect another flask slot already has. Every way
+ * of equipping passes through it with a real slot context: dragging (Curios {@code DynamicStackHandler#isItemValid},
+ * Accessories {@code AccessoriesBasedSlot#mayPlace} -> {@code AccessoriesAPI#canInsertIntoSlot}) and right click (Curios
+ * {@code curioRightClick} checks {@code isItemValid} per slot; Accessories {@code canEquipAccessory} checks
+ * {@code canInsertIntoSlot} per slot before it calls {@code canEquipFromUse(null)}).
  */
 public final class FlaskCurio implements ICurioItem {
-    /**
-     * Flasks stay in their slot on death (like Spell Engine's spell book slot). Becomes a server config option in
-     * phase 4 (concept 2.2, "Tod"); until then always on.
-     */
-    static final boolean KEEP_ON_DEATH = true;
-
     public static void register() {
         CuriosApi.registerCurio(Flasks.item(), new FlaskCurio());
     }
@@ -28,18 +31,27 @@ public final class FlaskCurio implements ICurioItem {
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
         // slotContext can be null when called from the Accessories compat layer: never touch it without a check
-        return slotContext != null && Constants.SLOT_ID.equals(slotContext.identifier());
+        if (slotContext == null || !Constants.SLOT_ID.equals(slotContext.identifier())) {
+            return false;
+        }
+        // flasks.onePerEffect: the other flask slots count, this one not (its flask would be replaced)
+        return !(slotContext.entity() instanceof Player player) || EquippedFlasks.mayEquip(player, slotContext.index(), stack);
     }
 
     @Override
     public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-        // right click equips into a free flask slot; the compat layer passes null here (phase 1, open point 8)
+        // right click equips into a free flask slot; the compat layer passes null here (phase 1, open point 8). The
+        // slot itself is checked by canEquip with a real context (both Curios and Accessories, see the class comment)
         return true;
     }
 
+    /**
+     * {@code flasks.keepOnDeath} (read at the moment of death, so {@code /flaskborne reload} takes effect at once): true
+     * = always kept (like Spell Engine's spell book slot), false = DEFAULT (the slot mod and the game rules decide).
+     */
     @Override
     public ICurio.DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit, ItemStack stack) {
-        return KEEP_ON_DEATH ? ICurio.DropRule.ALWAYS_KEEP : ICurio.DropRule.DEFAULT;
+        return FlaskborneServerConfig.keepOnDeath() ? ICurio.DropRule.ALWAYS_KEEP : ICurio.DropRule.DEFAULT;
     }
 
     /** Curios 9.5.1 still calls this deprecated variant (ItemizedCurioCapability), so it is overridden as well. */

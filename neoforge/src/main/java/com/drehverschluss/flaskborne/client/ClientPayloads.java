@@ -1,11 +1,13 @@
 package com.drehverschluss.flaskborne.client;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.drink.ClientFlaskState;
 import com.drehverschluss.flaskborne.drink.DrinkResult;
 import com.drehverschluss.flaskborne.drink.FlaskSounds;
 import com.drehverschluss.flaskborne.network.DrinkResultPayload;
 import com.drehverschluss.flaskborne.network.RecoveryTimingsPayload;
+import com.drehverschluss.flaskborne.network.ServerSettingsPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -22,6 +24,12 @@ public final class ClientPayloads {
 
     public static void onTimings(RecoveryTimingsPayload payload) {
         ClientFlaskState.setTimings(payload.timings());
+    }
+
+    /** The server's settings the client needs itself (onePerEffect for the slot checks while dragging). */
+    public static void onServerSettings(ServerSettingsPayload payload) {
+        Constants.LOG.debug("Server settings: onePerEffect={}", payload.onePerEffect());
+        FlaskborneServerConfig.setClientOnePerEffect(payload.onePerEffect());
     }
 
     /** The "empty" sound, only for this player. */
