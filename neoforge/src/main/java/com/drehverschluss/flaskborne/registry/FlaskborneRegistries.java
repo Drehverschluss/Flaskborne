@@ -7,11 +7,13 @@ import com.drehverschluss.flaskborne.flask.FlaskItem;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
 import com.drehverschluss.flaskborne.drink.FlaskSounds;
+import com.drehverschluss.flaskborne.flask.FlaskEffects;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
@@ -23,8 +25,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Registration on NeoForge: item, data components, the datapack registry of the definitions, creative tab, sounds and
- * the data attachment of the running effects.
+ * Registration on NeoForge: item, data components, the datapack registry of the definitions, creative tab, sounds, the
+ * data attachment of the running effects and the display effects.
  */
 public final class FlaskborneRegistries {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
@@ -43,6 +45,14 @@ public final class FlaskborneRegistries {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Constants.MOD_ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
             DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Constants.MOD_ID);
+
+    private static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, Constants.MOD_ID);
+
+    /** Display effects of a running flask (ids from {@code RecoveryDisplay.keyOf}: {@code <effect>_recovery}). */
+    public static final DeferredHolder<MobEffect, MobEffect> LIFE_RECOVERY = MOB_EFFECTS.register("life_recovery",
+            () -> new RecoveryEffect(FlaskEffects.LIFE.color() & 0xFFFFFF));
+    public static final DeferredHolder<MobEffect, MobEffect> MANA_RECOVERY = MOB_EFFECTS.register("mana_recovery",
+            () -> new RecoveryEffect(FlaskEffects.MANA.color() & 0xFFFFFF));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> DRINK_SOUND = SOUNDS.register("flask.drink", () -> FlaskSounds.DRINK);
     public static final DeferredHolder<SoundEvent, SoundEvent> EMPTY_SOUND = SOUNDS.register("flask.empty", () -> FlaskSounds.EMPTY);
@@ -78,6 +88,7 @@ public final class FlaskborneRegistries {
         TABS.register(modBus);
         SOUNDS.register(modBus);
         ATTACHMENTS.register(modBus);
+        MOB_EFFECTS.register(modBus);
         // synced to the client with the same codec (no own packet, also on a dedicated server)
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, e ->
                 e.dataPackRegistry(FlaskComponents.REGISTRY, FlaskDefinition.CODEC, FlaskDefinition.CODEC));

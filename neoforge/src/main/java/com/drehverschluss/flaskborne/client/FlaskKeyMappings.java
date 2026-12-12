@@ -1,6 +1,8 @@
 package com.drehverschluss.flaskborne.client;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.drink.DrinkResult;
+import com.drehverschluss.flaskborne.drink.FlaskFeedbackListeners;
 import com.drehverschluss.flaskborne.platform.Services;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -75,6 +77,11 @@ public final class FlaskKeyMappings {
         return slot >= 0 && slot < COUNT ? KEYS[slot].getTranslatedKeyMessage() : Component.empty();
     }
 
+    /** The key of a slot, null for a slot without one. */
+    public static KeyMapping mapping(int slot) {
+        return slot >= 0 && slot < COUNT ? KEYS[slot] : null;
+    }
+
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
@@ -103,6 +110,7 @@ public final class FlaskKeyMappings {
             // key for a slot this player does not have (e.g. Ctrl+3 with 2 slots): only the "empty" sound
             Constants.LOG.debug("Flask key {}: no such slot (flask slots: {})", slot + 1, slots);
             ClientPayloads.playEmpty();
+            FlaskFeedbackListeners.fire(slot, DrinkResult.EMPTY_SLOT);
             return;
         }
         Services.NETWORK.sendDrink(slot);

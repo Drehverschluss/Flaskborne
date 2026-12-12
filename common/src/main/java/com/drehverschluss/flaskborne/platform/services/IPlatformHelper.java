@@ -13,6 +13,12 @@ public interface IPlatformHelper {
     /** Is a mod with this id installed (valid once mod loading has started). */
     boolean isModLoaded(String modId);
 
+    /** Running on a physical client (false on a dedicated server). */
+    boolean isClient();
+
+    /** Display name of an installed mod, or the id itself if there is no such mod. */
+    String modName(String modId);
+
     /** Running in a development environment (Gradle run). */
     boolean isDevelopmentEnvironment();
 

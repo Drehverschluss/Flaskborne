@@ -106,6 +106,19 @@ public final class JsonConfigFile {
         return new Result(result.values(), result.warnings().size(), broken, backup);
     }
 
+    /**
+     * Writes these values (config screen of the client). @return false if the file could not be written (logged)
+     */
+    public synchronized boolean save(ConfigValues values) {
+        try {
+            write(path(), WRITER.toJson(ConfigReader.toJson(values)));
+            return true;
+        } catch (IOException e) {
+            Constants.LOG.error("Flaskborne config: cannot write {}", path(), e);
+            return false;
+        }
+    }
+
     /** First line of the innermost message ("Unterminated object at line 3 column 5 path $.charges"). */
     static String detail(Throwable error) {
         String message = null;

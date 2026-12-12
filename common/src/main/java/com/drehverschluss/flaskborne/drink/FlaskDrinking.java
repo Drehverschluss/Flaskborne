@@ -65,6 +65,7 @@ public final class FlaskDrinking {
         if (overTime > 0 && def.durationTicks() > 0) {
             ResourceKey<FlaskDefinition> key = Flasks.key(stack);
             recoveries.add(player, effect, overTime, def.durationTicks(), slot, key);
+            RecoveryDisplay.onSip(player, recoveries, effect);
         }
         playEffects(player, effect);
         return DrinkResult.DRUNK;

@@ -1,9 +1,11 @@
 package com.drehverschluss.flaskborne.client;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.config.FlaskborneClientConfig;
 import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.drink.ClientFlaskState;
 import com.drehverschluss.flaskborne.drink.DrinkResult;
+import com.drehverschluss.flaskborne.drink.FlaskFeedbackListeners;
 import com.drehverschluss.flaskborne.drink.FlaskSounds;
 import com.drehverschluss.flaskborne.network.DrinkResultPayload;
 import com.drehverschluss.flaskborne.network.RecoveryTimingsPayload;
@@ -20,6 +22,7 @@ public final class ClientPayloads {
         if (payload.result() != DrinkResult.DRUNK) {
             playEmpty();
         }
+        FlaskFeedbackListeners.fire(payload.slot(), payload.result());
     }
 
     public static void onTimings(RecoveryTimingsPayload payload) {
@@ -32,10 +35,10 @@ public final class ClientPayloads {
         FlaskborneServerConfig.setClientOnePerEffect(payload.onePerEffect());
     }
 
-    /** The "empty" sound, only for this player. */
+    /** The "empty" sound, only for this player ({@code sound.emptySlot}). */
     static void playEmpty() {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) {
+        if (player != null && FlaskborneClientConfig.emptySlotSound()) {
             player.playSound(FlaskSounds.EMPTY, 1.0F, 1.0F);
         }
     }

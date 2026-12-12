@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -24,9 +25,22 @@ public final class FlaskRecoveries {
     /** Step amounts are multiples of 1/STEP_GRID (exact in float, health is a float). */
     static final double STEP_GRID = 64;
 
+    private static Function<ServerPlayer, FlaskRecoveries> access = player -> null;
+
     private final List<ActiveRecovery> entries = new ArrayList<>();
     /** What the client was last told (slot -> timing), to send only changes. */
     private Map<Integer, SlotTiming> sentTimings = Map.of();
+
+    /** Set by the loader: how to get the list of a player (the data attachment). */
+    public static void setAccess(Function<ServerPlayer, FlaskRecoveries> getter) {
+        access = getter;
+    }
+
+    /** The running effects of a player (server side). */
+    public static FlaskRecoveries of(ServerPlayer player) {
+        FlaskRecoveries recoveries = access.apply(player);
+        return recoveries != null ? recoveries : new FlaskRecoveries();
+    }
 
     public List<ActiveRecovery> entries() {
         return Collections.unmodifiableList(entries);

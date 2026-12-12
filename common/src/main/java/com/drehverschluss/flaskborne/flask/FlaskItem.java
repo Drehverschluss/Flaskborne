@@ -2,6 +2,7 @@ package com.drehverschluss.flaskborne.flask;
 
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
+import java.util.function.BiConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.locale.Language;
@@ -19,9 +20,16 @@ import net.minecraft.world.item.TooltipFlag;
 public class FlaskItem extends Item {
     private static final String BASE_KEY = "item.flaskborne.flask";
     private static final String UNKNOWN_KEY = "item.flaskborne.flask.unknown";
+    /** Extra tooltip lines of the client (key of the slot the flask is in); nothing on a dedicated server. */
+    private static BiConsumer<ItemStack, List<Component>> tooltipHook = (stack, lines) -> {};
 
     public FlaskItem(Properties properties) {
         super(properties);
+    }
+
+    /** Set by the client entry point. */
+    public static void setTooltipHook(BiConsumer<ItemStack, List<Component>> hook) {
+        tooltipHook = hook;
     }
 
     /** Translation key of a definition's name: {@code flask.<namespace>.<id>} (packs can add their own). */
@@ -76,6 +84,7 @@ public class FlaskItem extends Item {
             lines.add(Component.translatable("tooltip.flaskborne.id", key.location().toString())
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
+        tooltipHook.accept(stack, lines);
     }
 
     /** "Restores 8 Life over 3 s", "Restores 6 Life instantly" or both parts in one line. */

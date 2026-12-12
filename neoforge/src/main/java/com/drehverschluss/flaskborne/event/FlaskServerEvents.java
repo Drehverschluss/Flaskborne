@@ -2,6 +2,8 @@ package com.drehverschluss.flaskborne.event;
 
 import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
+import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
+import com.drehverschluss.flaskborne.drink.RecoveryDisplay;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.platform.Services;
@@ -32,6 +34,8 @@ public final class FlaskServerEvents {
             if (e.getEntity() instanceof ServerPlayer player) {
                 checkSlots(player);
                 sendSettings(player);
+                // the running effects are not saved, the display effect is: it goes
+                RecoveryDisplay.removeAll(player);
             }
         });
     }
@@ -43,7 +47,11 @@ public final class FlaskServerEvents {
 
     /** After {@code /flaskborne reload}: the settings to every player. */
     public static void sendSettingsToAll(MinecraftServer server) {
-        server.getPlayerList().getPlayers().forEach(FlaskServerEvents::sendSettings);
+        server.getPlayerList().getPlayers().forEach(player -> {
+            sendSettings(player);
+            // display.mobEffect may be off now
+            RecoveryDisplay.afterChange(player, FlaskRecoveries.of(player));
+        });
     }
 
     /** One WARN line per invalid definition; such a flask shows as "Unknown Flask" and is never changed. */

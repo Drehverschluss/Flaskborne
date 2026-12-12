@@ -3,6 +3,7 @@ package com.drehverschluss.flaskborne.config;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -123,6 +124,8 @@ public abstract class ConfigKey<T> {
     public static final class Int extends ConfigKey<Integer> {
         private final int min;
         private final int max;
+        private int sliderMin;
+        private int sliderMax;
 
         public Int(String section, String name, int defaultValue, int min, int max, String... comment) {
             super(section, name, defaultValue, comment);
@@ -131,6 +134,8 @@ public abstract class ConfigKey<T> {
             }
             this.min = min;
             this.max = max;
+            this.sliderMin = min;
+            this.sliderMax = max;
         }
 
         public int min() {
@@ -139,6 +144,21 @@ public abstract class ConfigKey<T> {
 
         public int max() {
             return max;
+        }
+
+        /** The useful part of a large range for the slider of the config screen (values of the file beyond it are kept). */
+        public Int slider(int from, int to) {
+            sliderMin = from;
+            sliderMax = to;
+            return this;
+        }
+
+        public int sliderMin() {
+            return sliderMin;
+        }
+
+        public int sliderMax() {
+            return sliderMax;
         }
 
         @Override
@@ -172,6 +192,56 @@ public abstract class ConfigKey<T> {
                         + " to " + max + ", using the default " + defaultValue());
             }
             return Checked.ok(number.intValueExact());
+        }
+    }
+
+    /** An enum value, written with the name of the constant (read ignoring case). From Hudscope. */
+    public static final class Choice<E extends Enum<E>> extends ConfigKey<E> {
+        private final List<E> allowed;
+
+        public Choice(String section, String name, E defaultValue, String... comment) {
+            super(section, name, defaultValue, comment);
+            this.allowed = Arrays.asList(defaultValue.getDeclaringClass().getEnumConstants());
+        }
+
+        public List<E> allowed() {
+            return allowed;
+        }
+
+        private String names() {
+            return String.join(", ", allowed.stream().map(Enum::name).toList());
+        }
+
+        @Override
+        public String defaultAndRange() {
+            return "Default " + defaultValue().name() + ", allowed: " + names() + ".";
+        }
+
+        @Override
+        public JsonElement toJson(E value) {
+            return new JsonPrimitive(value.name());
+        }
+
+        @Override
+        public Checked<E> read(JsonElement element) {
+            JsonPrimitive p = primitive(element);
+            if (p == null || !p.isString()) {
+                return wrongType(element, "one of " + names());
+            }
+            String text = p.getAsString();
+            for (E option : allowed) {
+                // other spelling (case): the value counts, the file is written with the right spelling
+                if (option.name().equalsIgnoreCase(text)) {
+                    return Checked.ok(option);
+                }
+            }
+            return Checked.warn(defaultValue(), dotted() + " = \"" + text + "\" is not one of " + names() + ", using the default "
+                    + defaultValue().name());
+        }
+
+        @Override
+        public String show(E value) {
+            return value.name();
         }
     }
 }

@@ -49,6 +49,12 @@ public final class FlaskborneServerConfig {
     public static final ConfigKey.Int PARTICLES = new ConfigKey.Int(DRINK, "particles", 6, 0, 100,
             "Particles of one sip in the color of the effect, seen by everyone around. 0 = none.");
 
+    public static final String DISPLAY = "display";
+    public static final ConfigKey.Bool MOB_EFFECT = new ConfigKey.Bool(DISPLAY, "mobEffect", true,
+            "true: while an effect over time runs, the player has a status effect without any effect of its own",
+            "(flaskborne:life_recovery, flaskborne:mana_recovery), so HUD mods and the vanilla HUD show it. false: never set,",
+            "for packs where mods react to every status effect. Players hide only the icon with effect.showIcon in client.json.");
+
     public static final ConfigSpec SPEC = new ConfigSpec("server",
             List.of("Flaskborne - server settings. Read when the server (or a single player world) starts and again with",
                     "/flaskborne reload (permission level 2). On a dedicated server only the server's file counts.",
@@ -59,10 +65,11 @@ public final class FlaskborneServerConfig {
             List.of(new ConfigSpec.Section(CHARGES, "How flasks get their charges back. Only equipped flasks get charges."),
                     new ConfigSpec.Section(FLASKS, "Flasks on death and respawn, and equipping."),
                     new ConfigSpec.Section(RECOVERY, "Effects over time (the part of a sip that is not instant)."),
-                    new ConfigSpec.Section(DRINK, "Drinking.")),
+                    new ConfigSpec.Section(DRINK, "Drinking."),
+                    new ConfigSpec.Section(DISPLAY, "What other players and mods can see of a running flask.")),
             List.of(PER_KILL, PER_MINIBOSS_KILL, PER_BOSS_KILL, PER_BOSS_HIT, BOSS_HIT_COOLDOWN_TICKS,
                     MAX_PER_SECOND_FROM_KILLS, FAKE_PLAYERS, REFILL_ON_RESPAWN, KEEP_ON_DEATH, ONE_PER_EFFECT,
-                    STEP_TICKS, MAX_ENTRIES, PARTICLES));
+                    STEP_TICKS, MAX_ENTRIES, PARTICLES, MOB_EFFECT));
 
     private static final JsonConfigFile FILE = new JsonConfigFile(SPEC);
 
@@ -128,6 +135,10 @@ public final class FlaskborneServerConfig {
 
     public static int particles() {
         return values.get(PARTICLES);
+    }
+
+    public static boolean mobEffect() {
+        return values.get(MOB_EFFECT);
     }
 
     /** All values in effect. */
