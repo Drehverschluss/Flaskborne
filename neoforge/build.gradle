@@ -86,6 +86,10 @@ dependencies {
         implementation("maven.modrinth:curios:${curios_version}") { transitive = false }
     }
 
+    // JEI (optional): API only, compile time; JEI itself comes from libs/test in the dev runs
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+
     // Local test mods (git-ignored libs/test), only present in the dev runs (not in the pack runs)
     if (!packRun) localRuntime fileTree(dir: rootProject.file('libs/test'), include: '*.jar')
 }

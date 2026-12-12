@@ -51,6 +51,16 @@ repositories {
         }
         filter { includeGroup('maven.modrinth') }
     }
+    // JEI API (compile only, optional)
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'BlameJared'
+                url = 'https://maven.blamejared.com'
+            }
+        }
+        filter { includeGroup('mezz.jei') }
+    }
 }
 
 // Declare capabilities on the outgoing configurations, so the loaders can depend on common.
@@ -90,6 +100,7 @@ processResources {
             'mod_description'        : mod_description,
             'curios_version'         : curios_version,
             'curios_version_range'   : curios_version_range,
+            'jei_version_range'      : jei_version_range,
     ]
 
     // A fabric module would add 'fabric.mod.json' here (plus its fabric_* properties above).

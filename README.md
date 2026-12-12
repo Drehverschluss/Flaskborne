@@ -4,7 +4,7 @@
 </p>
 -->
 
-<h1 align="center">Flaskborne - RPG Flasks</h1>
+<h1 align="center">Flaskborne - RPG Potions</h1>
 
 <p align="center">
   <img alt="Minecraft 1.21.1" src="https://img.shields.io/badge/Minecraft-1.21.1-5b8731">

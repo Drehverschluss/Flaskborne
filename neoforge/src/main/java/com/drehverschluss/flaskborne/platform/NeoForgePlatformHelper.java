@@ -1,8 +1,15 @@
 package com.drehverschluss.flaskborne.platform;
 
+import com.drehverschluss.flaskborne.client.ClientRegistries;
 import com.drehverschluss.flaskborne.platform.services.IPlatformHelper;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLLoader;
+import net.neoforged.fml.util.thread.EffectiveSide;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.jetbrains.annotations.Nullable;
 
 public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
@@ -18,5 +25,16 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     public boolean isDevelopmentEnvironment() {
         return !FMLLoader.isProduction();
+    }
+
+    @Override
+    @Nullable
+    public RegistryAccess currentRegistries() {
+        if (FMLEnvironment.dist.isClient() && EffectiveSide.get().isClient()) {
+            // only reached on a physical client: ClientRegistries (client classes) never loads on a dedicated server
+            return ClientRegistries.current();
+        }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.registryAccess();
     }
 }

@@ -1,0 +1,6 @@
+{
+  "amount": 2,
+  "operation": "set",
+  "order": 50,
+  "icon": "flaskborne:slot/empty_flask_slot"
+}

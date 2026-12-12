@@ -1,0 +1,72 @@
+package com.drehverschluss.flaskborne.event;
+
+import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.flask.FlaskComponents;
+import com.drehverschluss.flaskborne.flask.FlaskDefinition;
+import com.drehverschluss.flaskborne.platform.Services;
+import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+
+/** Server side checks: the loaded flask definitions and the flask slots of a player at login. */
+public final class FlaskServerEvents {
+    /** Slots the mod's own slot files ask for (curios/slots/flask.json and accessories/slot/flask.json). */
+    static final int DEFAULT_SLOTS = 2;
+
+    private FlaskServerEvents() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> checkDefinitions(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer player) {
+                checkSlots(player);
+            }
+        });
+    }
+
+    /** One WARN line per invalid definition; such a flask shows as "Unknown Flask" and is never changed. */
+    static void checkDefinitions(MinecraftServer server) {
+        var registry = server.registryAccess().registry(FlaskComponents.REGISTRY);
+        if (registry.isEmpty()) {
+            Constants.LOG.error("Flask definition registry {} is missing", FlaskComponents.REGISTRY.location());
+            return;
+        }
+        int invalid = 0;
+        for (Holder.Reference<FlaskDefinition> holder : registry.get().holders().toList()) {
+            List<String> problems = holder.value().problems();
+            if (!problems.isEmpty()) {
+                invalid++;
+                Constants.LOG.warn("Flask definition {} is invalid, flasks of it count as unknown: {}",
+                        holder.key().location(), String.join("; ", problems));
+            }
+        }
+        Constants.LOG.info("Loaded {} flask definitions ({} invalid)", registry.get().size(), invalid);
+    }
+
+    /**
+     * INFO with the number of flask slots once per login, WARN at 0 slots and below the default. The number the
+     * datapacks ask for cannot be read cleanly (with the Accessories compat layer Curios only reports the Accessories
+     * size, the raw Curios size sits in internal classes), so the WARN compares with the mod's default of 2.
+     */
+    static void checkSlots(ServerPlayer player) {
+        int slots = Services.SLOTS.count(player);
+        Constants.LOG.info("Flask slots of {}: {}", player.getGameProfile().getName(), slots);
+        if (slots == 0) {
+            Constants.LOG.warn("{} has no flask slot. Check the slot files data/<namespace>/curios/slots/flask.json, "
+                    + "data/<namespace>/curios/entities/flask.json (player listed directly, no entity tag) and, with "
+                    + "Accessories, data/<namespace>/accessories/slot/flask.json", player.getGameProfile().getName());
+        } else if (slots < DEFAULT_SLOTS) {
+            boolean accessoriesFile = Services.PLATFORM.isModLoaded("accessories") && !player.server.getResourceManager()
+                    .listResources("accessories/slot", rl -> rl.getPath().equals("accessories/slot/flask.json")).isEmpty();
+            String hint = Services.PLATFORM.isModLoaded("accessories") && !accessoriesFile
+                    ? " Accessories is installed but no datapack has accessories/slot/flask.json: without it the slot gets only 1 slot."
+                    : "";
+            Constants.LOG.warn("{} has {} flask slot(s), fewer than the default {}.{} If your pack sets fewer slots on "
+                    + "purpose, ignore this line.", player.getGameProfile().getName(), slots, DEFAULT_SLOTS, hint);
+        }
+    }
+}

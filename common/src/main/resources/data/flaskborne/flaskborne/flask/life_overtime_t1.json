@@ -1,0 +1,10 @@
+{
+  "effect": "flaskborne:life",
+  "tier": 1,
+  "max_charges": 30,
+  "charges_per_use": 10,
+  "amount": 8.0,
+  "duration_ticks": 60,
+  "instant_share": 0.0,
+  "model": "flaskborne:item/flask/life_overtime_t1"
+}

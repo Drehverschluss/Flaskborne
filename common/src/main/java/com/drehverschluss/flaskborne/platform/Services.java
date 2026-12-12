@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.platform;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.platform.services.IFlaskSlots;
 import com.drehverschluss.flaskborne.platform.services.IPlatformHelper;
 import java.util.ServiceLoader;
 
@@ -11,6 +12,8 @@ import java.util.ServiceLoader;
  */
 public final class Services {
     public static final IPlatformHelper PLATFORM = load(IPlatformHelper.class);
+    /** The flask slots (NeoForge: Curios). */
+    public static final IFlaskSlots SLOTS = load(IFlaskSlots.class);
 
     private Services() {}
 
