@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.flask;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.platform.Services;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -15,9 +16,15 @@ import org.jetbrains.annotations.Nullable;
 public final class FlaskEffects {
     private static final Map<ResourceLocation, FlaskEffect> EFFECTS = new LinkedHashMap<>();
 
-    public static final FlaskEffect LIFE = register(new FlaskEffect(Constants.id("life"), null));
-    /** Mana flasks only work with RunelessRPG installed. */
-    public static final FlaskEffect MANA = register(new FlaskEffect(Constants.id("mana"), "runelessrpg"));
+    /**
+     * Life: {@code player.heal}, so every bonus and malus on healing applies (Spell Engine healing_taken, Apothic
+     * healing_received, anti-heal effects of bosses; phase 1 report 5). Never setHealth.
+     */
+    public static final FlaskEffect LIFE = register(new FlaskEffect(Constants.id("life"), null, 0xFFE0303A,
+            (player, amount) -> player.heal((float) amount)));
+    /** Mana flasks only work with RunelessRPG installed (through {@code Services.MANA}). */
+    public static final FlaskEffect MANA = register(new FlaskEffect(Constants.id("mana"), "runelessrpg", 0xFF3A6CF0,
+            (player, amount) -> Services.MANA.giveMana(player, amount)));
 
     private FlaskEffects() {}
 

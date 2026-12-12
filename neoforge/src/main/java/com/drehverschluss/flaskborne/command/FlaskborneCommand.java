@@ -113,8 +113,14 @@ public final class FlaskborneCommand {
                     line = Component.translatable("commands.flaskborne.info.unknown", slot, keyText(stack));
                 } else {
                     int quality = Flasks.quality(stack);
-                    line = Component.translatable("commands.flaskborne.info.flask", slot, stack.getDisplayName(),
-                            keyText(stack), Flasks.charges(stack, def), Flasks.maxCharges(def, quality), quality);
+                    int charges = Flasks.charges(stack, def);
+                    int max = Flasks.maxCharges(def, quality);
+                    // quality only when there is some, like the tooltip
+                    line = quality > 0
+                            ? Component.translatable("commands.flaskborne.info.flask_quality", slot, stack.getDisplayName(),
+                                    keyText(stack), charges, max, quality)
+                            : Component.translatable("commands.flaskborne.info.flask", slot, stack.getDisplayName(),
+                                    keyText(stack), charges, max);
                 }
             }
             source.sendSuccess(() -> line, false);

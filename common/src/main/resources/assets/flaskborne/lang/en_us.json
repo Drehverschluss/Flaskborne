@@ -41,5 +41,14 @@
   "commands.flaskborne.info.empty": "Slot %s: empty",
   "commands.flaskborne.info.other": "Slot %s: %s (no flask)",
   "commands.flaskborne.info.unknown": "Slot %s: unknown flask (%s)",
-  "commands.flaskborne.info.flask": "Slot %s: %s (%s), charges %s / %s, quality +%s%%"
+  "commands.flaskborne.info.flask": "Slot %s: %s (%s), charges %s / %s",
+  "commands.flaskborne.info.flask_quality": "Slot %s: %s (%s), charges %s / %s, quality +%s%%",
+  "key.categories.flaskborne": "Flaskborne",
+  "key.flaskborne.slot_1": "Flask Slot 1",
+  "key.flaskborne.slot_2": "Flask Slot 2",
+  "key.flaskborne.slot_3": "Flask Slot 3",
+  "key.flaskborne.slot_4": "Flask Slot 4",
+  "key.flaskborne.slot_5": "Flask Slot 5",
+  "subtitles.flaskborne.flask.drink": "Flask drunk",
+  "subtitles.flaskborne.flask.empty": "Flask empty"
 }

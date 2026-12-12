@@ -1,0 +1,83 @@
+package com.drehverschluss.flaskborne.drink;
+
+import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.flask.FlaskDefinition;
+import com.drehverschluss.flaskborne.flask.FlaskEffect;
+import com.drehverschluss.flaskborne.flask.FlaskEffects;
+import com.drehverschluss.flaskborne.flask.Flasks;
+import com.drehverschluss.flaskborne.platform.Services;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A sip from a flask slot (server side, concept 3.2): check the slot, take the charges, give the instant share at once
+ * and the rest over the duration, sound and particles. Drinking at full life or mana is allowed (concept 3.2): the
+ * charges are used and the effect runs anyway.
+ */
+public final class FlaskDrinking {
+    /** Particles of one sip, seen by everyone around. Config in phase 4. */
+    public static final int PARTICLES = 6;
+
+    private FlaskDrinking() {}
+
+    /**
+     * Drinks from {@code slot} (0 = slot 1). Returns the result for the client, or null when the request is dropped
+     * without an answer (dead or spectating player, a slot index the player does not have).
+     */
+    @Nullable
+    public static DrinkResult drink(ServerPlayer player, int slot, FlaskRecoveries recoveries) {
+        String name = player.getGameProfile().getName();
+        if (!player.isAlive() || player.isSpectator()) {
+            Constants.LOG.debug("Drink request of {} for slot {} dropped: dead or spectator", name, slot + 1);
+            return null;
+        }
+        int count = Services.SLOTS.count(player);
+        if (slot < 0 || slot >= count) {
+            Constants.LOG.debug("Drink request of {} for slot index {} dropped: {} flask slot(s)", name, slot, count);
+            return null;
+        }
+        ItemStack stack = Services.SLOTS.get(player, slot);
+        if (stack.isEmpty()) {
+            return DrinkResult.EMPTY_SLOT;
+        }
+        FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
+        FlaskEffect effect = def == null ? null : FlaskEffects.get(def.effect());
+        if (def == null || effect == null || !effect.available()) {
+            return DrinkResult.INVALID_FLASK;
+        }
+        int charges = Flasks.charges(stack, def);
+        if (charges < def.chargesPerUse()) {
+            return DrinkResult.NOT_ENOUGH_CHARGES;
+        }
+        // charges on the stack in the slot itself (stack.set), the slot mod syncs it
+        Flasks.setCharges(player.registryAccess(), stack, charges - def.chargesPerUse());
+
+        double amount = Flasks.amount(def, Flasks.quality(stack));
+        double instant = def.durationTicks() <= 0 ? amount : amount * def.instantShare();
+        double overTime = amount - instant;
+        effect.apply(player, instant);
+        if (overTime > 0 && def.durationTicks() > 0) {
+            ResourceKey<FlaskDefinition> key = Flasks.key(stack);
+            recoveries.add(player, effect, overTime, def.durationTicks(), slot, key);
+        }
+        playEffects(player, effect);
+        return DrinkResult.DRUNK;
+    }
+
+    /** Drink sound for everyone around (PLAYERS) and a few particles in the effect's color. */
+    static void playEffects(ServerPlayer player, FlaskEffect effect) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), FlaskSounds.DRINK, SoundSource.PLAYERS,
+                1.0F, 0.9F + player.getRandom().nextFloat() * 0.2F);
+        if (player.level() instanceof ServerLevel level) {
+            level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, effect.color()),
+                    player.getX(), player.getY() + player.getBbHeight() * 0.6, player.getZ(),
+                    PARTICLES, 0.3, 0.35, 0.3, 0.0);
+        }
+    }
+}

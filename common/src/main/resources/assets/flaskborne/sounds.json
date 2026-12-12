@@ -1,0 +1,17 @@
+{
+  "flask.drink": {
+    "subtitle": "subtitles.flaskborne.flask.drink",
+    "sounds": [
+      { "name": "minecraft:entity.generic.drink", "type": "event" }
+    ]
+  },
+  "flask.empty": {
+    "subtitle": "subtitles.flaskborne.flask.empty",
+    "sounds": [
+      { "name": "minecraft:step/wood1", "volume": 0.8, "pitch": 0.6 },
+      { "name": "minecraft:step/wood2", "volume": 0.8, "pitch": 0.6 },
+      { "name": "minecraft:step/wood3", "volume": 0.8, "pitch": 0.6 },
+      { "name": "minecraft:step/wood4", "volume": 0.8, "pitch": 0.6 }
+    ]
+  }
+}

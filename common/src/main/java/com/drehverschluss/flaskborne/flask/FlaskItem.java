@@ -14,7 +14,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 /**
  * The one flask item {@code flaskborne:flask}. Everything it is comes from its definition (component
- * {@code flaskborne:flask}). The sip itself comes in phase 3.
+ * {@code flaskborne:flask}). A sip is drunk from the flask slots by key (drink/FlaskDrinking), not by using the item.
  */
 public class FlaskItem extends Item {
     private static final String BASE_KEY = "item.flaskborne.flask";

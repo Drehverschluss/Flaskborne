@@ -90,6 +90,10 @@ dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 
+    // RunelessRPG (optional, mana flasks): compile time only from CurseMaven; at runtime from libs/test in the dev runs.
+    // NeoForge module only: ManaChangeEvent.Reason hangs on NeoForge's Event, common only sees IManaBridge.
+    compileOnly("curse.maven:runelessrpg-${runelessrpg_curseforge}") { transitive = false }
+
     // Local test mods (git-ignored libs/test), only present in the dev runs (not in the pack runs)
     if (!packRun) localRuntime fileTree(dir: rootProject.file('libs/test'), include: '*.jar')
 }

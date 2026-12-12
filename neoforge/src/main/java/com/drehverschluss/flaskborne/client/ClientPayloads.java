@@ -1,0 +1,34 @@
+package com.drehverschluss.flaskborne.client;
+
+import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.drink.ClientFlaskState;
+import com.drehverschluss.flaskborne.drink.DrinkResult;
+import com.drehverschluss.flaskborne.drink.FlaskSounds;
+import com.drehverschluss.flaskborne.network.DrinkResultPayload;
+import com.drehverschluss.flaskborne.network.RecoveryTimingsPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+
+/** Client side of the Flaskborne packets. Only called on a client (the server never receives these packets). */
+public final class ClientPayloads {
+    private ClientPayloads() {}
+
+    public static void onDrinkResult(DrinkResultPayload payload) {
+        Constants.LOG.debug("Drink result slot {}: {}", payload.slot() + 1, payload.result());
+        if (payload.result() != DrinkResult.DRUNK) {
+            playEmpty();
+        }
+    }
+
+    public static void onTimings(RecoveryTimingsPayload payload) {
+        ClientFlaskState.setTimings(payload.timings());
+    }
+
+    /** The "empty" sound, only for this player. */
+    static void playEmpty() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            player.playSound(FlaskSounds.EMPTY, 1.0F, 1.0F);
+        }
+    }
+}

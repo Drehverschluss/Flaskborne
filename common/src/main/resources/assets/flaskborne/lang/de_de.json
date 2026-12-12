@@ -41,5 +41,14 @@
   "commands.flaskborne.info.empty": "Platz %s: leer",
   "commands.flaskborne.info.other": "Platz %s: %s (kein Fläschchen)",
   "commands.flaskborne.info.unknown": "Platz %s: unbekanntes Fläschchen (%s)",
-  "commands.flaskborne.info.flask": "Platz %s: %s (%s), Ladungen %s / %s, Qualität +%s %%"
+  "commands.flaskborne.info.flask": "Platz %s: %s (%s), Ladungen %s / %s",
+  "commands.flaskborne.info.flask_quality": "Platz %s: %s (%s), Ladungen %s / %s, Qualität +%s %%",
+  "key.categories.flaskborne": "Flaskborne",
+  "key.flaskborne.slot_1": "Fläschchen-Platz 1",
+  "key.flaskborne.slot_2": "Fläschchen-Platz 2",
+  "key.flaskborne.slot_3": "Fläschchen-Platz 3",
+  "key.flaskborne.slot_4": "Fläschchen-Platz 4",
+  "key.flaskborne.slot_5": "Fläschchen-Platz 5",
+  "subtitles.flaskborne.flask.drink": "Fläschchen getrunken",
+  "subtitles.flaskborne.flask.empty": "Fläschchen leer"
 }

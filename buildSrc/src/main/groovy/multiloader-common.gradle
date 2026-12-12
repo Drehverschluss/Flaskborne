@@ -61,6 +61,16 @@ repositories {
         }
         filter { includeGroup('mezz.jei') }
     }
+    // RunelessRPG (compile only, optional)
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'CurseMaven'
+                url = 'https://cursemaven.com'
+            }
+        }
+        filter { includeGroup('curse.maven') }
+    }
 }
 
 // Declare capabilities on the outgoing configurations, so the loaders can depend on common.
@@ -101,6 +111,7 @@ processResources {
             'curios_version'         : curios_version,
             'curios_version_range'   : curios_version_range,
             'jei_version_range'      : jei_version_range,
+            'runelessrpg_version_range': runelessrpg_version_range,
     ]
 
     // A fabric module would add 'fabric.mod.json' here (plus its fabric_* properties above).
