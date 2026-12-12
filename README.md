@@ -1,11 +1,5 @@
-<!-- Banner will be added later (transparent PNG, about 1600 x 400):
 <p align="center">
   <img src="docs/images/banner.png" alt="Flaskborne - RPG Potions">
-</p>
--->
-
-<p align="center">
-  <img src="docs/images/flaskborne-logo.png" alt="Flaskborne" width="128">
 </p>
 
 <h1 align="center">Flaskborne - RPG Potions</h1>
