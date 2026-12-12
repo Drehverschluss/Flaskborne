@@ -45,6 +45,7 @@ Konzept/
 CurseforgeSachen/
 *-Prompt.txt
 libs/
+local.properties
 
 ### Run folders (root and modules: these patterns match on every level)
 run/

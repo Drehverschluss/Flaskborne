@@ -3,8 +3,18 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Local, uncommitted settings (local.properties in the repository root, see local.properties.example):
+// packMirror = folder of the pack mirror with client/ and server/ inside. Only then the runs packClient and packServer
+// exist (the whole modpack as game folder). packNeoVersion = NeoForge version for those runs (the pack needs a newer one).
+def localProps = new Properties()
+def localFile = rootProject.file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+def packMirror = localProps.getProperty('packMirror')
+// the pack runs take every mod (Curios too) from the mirror's mods folder, so the test mods stay out of them
+def packRun = gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('pack') }
+
 neoForge {
-    version = neo_version
+    version = packRun ? localProps.getProperty('packNeoVersion', neo_version) : neo_version
     // The access transformer of common also applies here
     def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
     if (at.exists()) {
@@ -29,12 +39,28 @@ neoForge {
             programArgument '--nogui'
         }
 
+        if (packMirror != null) {
+            // the modpack as game folder (memory and GC like the CurseForge instance); window like a maximized one at 1920x1080
+            packClient {
+                client()
+                gameDirectory = file("${packMirror}/client")
+                jvmArguments.addAll '-Xmx12000M', '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:SoftMaxHeapSize=10000M'
+                programArguments.addAll '--width', '1920', '--height', '1017'
+            }
+            packServer {
+                server()
+                gameDirectory = file("${packMirror}/server")
+                programArgument '--nogui'
+                jvmArguments.addAll '-Xmx12000M', '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:SoftMaxHeapSize=10000M'
+            }
+        }
+
         configureEach {
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-            // "REGISTRIES": for firing of registry events
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
+            // "REGISTRIES": for firing of registry events (not in the pack runs: more than 400 mods, INFO on the console)
+            if (!name.startsWith('pack')) systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = name.startsWith('pack') ? org.slf4j.event.Level.INFO : org.slf4j.event.Level.DEBUG
         }
     }
 
@@ -53,10 +79,15 @@ configurations {
 dependencies {
     // Curios (required): compiled against and present in the dev client and server, never shipped in the jar.
     // NeoForge module only; common compiles against vanilla and never sees Curios.
-    implementation("maven.modrinth:curios:${curios_version}") { transitive = false }
+    // In the pack runs Curios comes from the mirror's mods folder: compile only, or it would load twice.
+    if (packRun) {
+        compileOnly("maven.modrinth:curios:${curios_version}") { transitive = false }
+    } else {
+        implementation("maven.modrinth:curios:${curios_version}") { transitive = false }
+    }
 
-    // Local test mods (git-ignored libs/test), only present in the dev runs
-    localRuntime fileTree(dir: rootProject.file('libs/test'), include: '*.jar')
+    // Local test mods (git-ignored libs/test), only present in the dev runs (not in the pack runs)
+    if (!packRun) localRuntime fileTree(dir: rootProject.file('libs/test'), include: '*.jar')
 }
 
 // Separate jar per loader: flaskborne-neoforge-<mod_version>+<minecraft_version>.jar
