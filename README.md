@@ -236,7 +236,20 @@ HUD mods can draw the flask slots themselves through the experimental API in `co
 - To change the number of slots, both slot files have to be changed.
 - Mods that cut chest loot afterwards (Loot Integrations) make flasks rarer in those chests.
 - RarityCore 1211.14.9 drops rules from data packs; Flaskborne sets the tier itself, and a pack's own rules go into `config/raritycore/`.
-- No affixes on flasks yet.
+
+## Planned for later versions
+
+I want to keep working on Flaskborne. These are the next ideas, in no fixed order and without dates:
+
+- **Affixes on flasks:** smithing templates that you find in structures and get from bosses give a flask a prefix and a suffix. Prefixes change the recovery (amount, speed, the instant share, charges), suffixes add an effect while a sip runs, for example removing negative effects. The values are rolled when you find the template.
+- **Utility flasks or charms:** flasks with other effects than life and mana, and charms that trigger on their own without a key.
+- **Unique flasks:** maybe a few flasks with their own special effect.
+- **Hudscope:** the flask slots drawn right inside [Hudscope](https://www.curseforge.com/minecraft/mc-mods/hudscope)'s HUD.
+- **More bosses:** bosses of Apotheosis and Brutal Bosses as a source of charges and flask drops.
+- **Own sounds** for drinking and for an empty flask.
+- **Other loaders:** maybe Forge or Fabric later.
+
+Ideas and wishes are welcome in the [issues](https://github.com/Drehverschluss/Flaskborne/issues).
 
 ## Project layout
 
