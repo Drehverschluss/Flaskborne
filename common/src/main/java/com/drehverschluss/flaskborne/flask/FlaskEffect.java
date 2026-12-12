@@ -4,6 +4,7 @@ import com.drehverschluss.flaskborne.platform.Services;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -13,12 +14,28 @@ import org.jetbrains.annotations.Nullable;
  * @param requiredMod mod that must be installed for this effect to work, or null
  * @param color       ARGB color of the particles of a sip (later utility kinds bring their own)
  * @param applier     what the effect does with an amount (server side, called once per credit step)
+ * @param maximum     the player's maximum of this effect (max life, max mana): the base of {@code amount_percent}
  */
-public record FlaskEffect(ResourceLocation id, @Nullable String requiredMod, int color, Applier applier) {
+public record FlaskEffect(ResourceLocation id, @Nullable String requiredMod, int color, Applier applier,
+                          Maximum maximum) {
     /** Gives an amount of this effect to a player (server only). */
     @FunctionalInterface
     public interface Applier {
         void apply(ServerPlayer player, double amount);
+    }
+
+    /** The maximum a share ({@code amount_percent}) refers to. */
+    public interface Maximum {
+        /**
+         * The player's maximum right now (server: any player; client: the local player), or NaN where it is not known
+         * (for example the mana of another player on a client).
+         */
+        double of(Player player);
+
+        /** Factor for numbers shown to the player (a mana mod may show mana in other units); 1 by default. */
+        default double displayFactor() {
+            return 1;
+        }
     }
 
     /** Is the effect usable in this game (its mod, if any, is installed). */
@@ -40,5 +57,13 @@ public record FlaskEffect(ResourceLocation id, @Nullable String requiredMod, int
 
     public Component displayName() {
         return Component.translatable(translationKey());
+    }
+
+    /**
+     * The name after "% of" in tooltips: {@code flask_effect.<namespace>.<path>.max} ("max Life", German "max. Lebens"
+     * in the genitive). Falls back to "max " + the name.
+     */
+    public Component maxName() {
+        return Component.translatableWithFallback(translationKey() + ".max", "max " + displayName().getString());
     }
 }

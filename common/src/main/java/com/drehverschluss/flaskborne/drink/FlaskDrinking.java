@@ -58,9 +58,13 @@ public final class FlaskDrinking {
         // charges on the stack in the slot itself (stack.set), the slot mod syncs it
         Flasks.setCharges(player.registryAccess(), stack, charges - def.chargesPerUse());
 
-        double amount = Flasks.amount(def, Flasks.quality(stack));
+        // the maximum at the moment of the sip; the amount stays fixed after that
+        double maximum = Flasks.maximum(def, player);
+        double amount = Flasks.amount(def, Flasks.quality(stack), maximum);
         double instant = def.durationTicks() <= 0 ? amount : amount * def.instantShare();
         double overTime = amount - instant;
+        Constants.LOG.debug("{} drinks slot {}: {} {} ({} + {} x max {}, quality {})", name, slot + 1, amount, effect.id(),
+                def.amount(), def.amountPercent(), maximum, Flasks.quality(stack));
         effect.apply(player, instant);
         if (overTime > 0 && def.durationTicks() > 0) {
             ResourceKey<FlaskDefinition> key = Flasks.key(stack);

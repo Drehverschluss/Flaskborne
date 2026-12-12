@@ -1,9 +1,10 @@
 {
   "effect": "flaskborne:life",
   "tier": 4,
-  "max_charges": 45,
-  "charges_per_use": 15,
-  "amount": 24.0,
+  "max_charges": 40,
+  "charges_per_use": 10,
+  "amount": 0.0,
+  "amount_percent": 0.24,
   "duration_ticks": 0,
   "instant_share": 1.0,
   "model": "flaskborne:item/flask/life_instant_t4"

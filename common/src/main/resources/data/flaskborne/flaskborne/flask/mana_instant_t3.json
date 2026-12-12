@@ -8,8 +8,9 @@
   "effect": "flaskborne:mana",
   "tier": 3,
   "max_charges": 40,
-  "charges_per_use": 15,
-  "amount": 41.0,
+  "charges_per_use": 10,
+  "amount": 0.0,
+  "amount_percent": 0.21,
   "duration_ticks": 0,
   "instant_share": 1.0,
   "model": "flaskborne:item/flask/mana_instant_t3"

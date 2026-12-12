@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "flaskborne:tier_1_flask",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "minecraft:glistering_melon_slice"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "result": {
+    "id": "flaskborne:flask",
+    "count": 1,
+    "components": {
+      "flaskborne:flask": "flaskborne:life_instant_t1"
+    }
+  }
+}

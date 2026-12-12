@@ -1,0 +1,197 @@
+# Flaskborne for pack makers: data packs
+
+Everything about flasks that a pack may want to change is data: flask definitions, recipes, boss drops and chest loot. This page shows the files Flaskborne ships and how to change or extend them with a data pack (or KubeJS, which writes the same files). All paths are inside a data pack (`data/<namespace>/...`).
+
+## Flask definitions
+
+One file per flask in `data/<namespace>/flaskborne/flask/<id>.json`. The flask item is always `flaskborne:flask`; the component `flaskborne:flask` says which definition it uses.
+
+```json
+{
+  "effect": "flaskborne:life",
+  "tier": 1,
+  "max_charges": 30,
+  "charges_per_use": 10,
+  "amount": 0.0,
+  "amount_percent": 0.25,
+  "duration_ticks": 100,
+  "instant_share": 0.0,
+  "model": "flaskborne:item/flask/life_overtime_t1"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `effect` | `flaskborne:life` or `flaskborne:mana` (mana only works with RunelessRPG installed) |
+| `tier` | 1 and up; used by breaking down, boss drops and chest loot |
+| `max_charges`, `charges_per_use` | charges when full, charges one sip costs |
+| `amount` | fixed amount one sip restores, 0 or more |
+| `amount_percent` | share of the player's maximum (max life, max mana) one sip restores, 0 to 1 (0.25 = 25 %) |
+| `duration_ticks` | ticks over which the part that is not instant is given; 0 = everything instant |
+| `instant_share` | share given at once: 0 = all over time, 1 = all instant |
+| `model` | item model, `assets/<ns>/models/item/flask/<id>.json` |
+
+**How much a sip restores:** `(amount + amount_percent × maximum) × (1 + quality / 100)`. The maximum is read at the moment of the sip and the amount stays fixed after that. Both `amount` and `amount_percent` must be there, both 0 or more, and at least one above 0. The 16 flasks of the mod only use `amount_percent`:
+
+| Tier | Flask (over 5 s) | Vial (instant) | Charges | Per sip |
+|---|---|---|---|---|
+| 1 | 25 % | 15 % | 30 | 10 |
+| 2 | 30 % | 18 % | 30 | 10 |
+| 3 | 35 % | 21 % | 40 | 10 |
+| 4 | 40 % | 24 % | 40 | 10 |
+
+A definition with a mistake does not stop the world from loading: it gets one WARN line in the log and its flasks show as "Unknown Flask". Mana definitions carry `"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "runelessrpg"}]`, so they are not loaded without RunelessRPG. The name of a definition comes from the language key `flask.<namespace>.<id>`.
+
+## Recipes
+
+All in `data/flaskborne/recipe/`. Override a file with the same path to change it, or remove a recipe with an empty `neoforge:conditions` that fails (for example `{"neoforge:conditions": [{"type": "neoforge:false"}]}`).
+
+| File | What it does |
+|---|---|
+| `life_overtime_t1.json`, `life_instant_t1.json`, `mana_overtime_t1.json`, `mana_instant_t1.json` | Tier 1 flasks, shapeless: glass bottle + glistering melon slice (life) or lapis lazuli (mana) + redstone (flask) or sugar (vial). Mana only with RunelessRPG. The result is `flaskborne:flask` with the component `flaskborne:flask` set to the definition. |
+| `flask_salvage.json` | Breaking down (see below) |
+| `unfired_bead.json` | 9 Flask Shards make 1 Unfired Bead |
+| `tempered_bead.json` | Unfired Bead in the furnace: Tempered Bead (200 ticks) |
+| `flask_quality.json` | Quality in the smithing table (see below) |
+
+### Breaking down: `flaskborne:flask_salvage`
+
+A flask alone in the crafting grid breaks down into shards. How many depends only on the tier of its definition; charges and quality do not count. A tier that is not in the map gives nothing, and so does an unknown flask. If your pack adds tiers, add them to the map.
+
+```json
+{
+  "type": "flaskborne:flask_salvage",
+  "category": "misc",
+  "result": "flaskborne:flask_shard",
+  "shards_per_tier": { "2": 1, "3": 3, "4": 5 }
+}
+```
+
+Tier 1 gives no shards on purpose: tier 1 can be crafted, so quality could be farmed otherwise.
+
+### Quality: `flaskborne:flask_quality`
+
+Smithing table with an **empty** template slot, a flask in the base slot and a Tempered Bead in the addition slot: the flask's quality goes up by `quality_step`, up to `max_quality` (at most 100). Everything else on the flask stays (definition, charges). At full quality there is no result. Quality raises the amount of a sip and the highest number of charges by the same percentage.
+
+```json
+{
+  "type": "flaskborne:flask_quality",
+  "base": { "item": "flaskborne:flask" },
+  "addition": { "item": "flaskborne:tempered_bead" },
+  "quality_step": 1,
+  "max_quality": 20
+}
+```
+
+## Boss drops
+
+Three parts per flask tier N (the mod ships tiers 2, 3 and 4):
+
+1. **Entity tag** `data/flaskborne/tags/entity_type/drops/tier_N.json`: the bosses that drop a flask of tier N. By default: tier 2 Elder Guardian, tier 3 Wither and Ender Dragon, tier 4 Warden. A pack replaces the tag with its own bosses:
+
+   ```json
+   { "replace": true, "values": ["#mypack:boss_tier_1", { "id": "somemod:big_boss", "required": false }] }
+   ```
+
+2. **Global loot modifier** `data/flaskborne/loot_modifiers/boss_drops_tier_N.json` (`neoforge:add_table`): when an entity in the tag is killed by a player, it rolls the table below. Looting does not matter.
+3. **Loot table** `data/flaskborne/loot_table/boss_drops/tier_N.json`: the chance (25 %, 30 %, 35 % for tiers 2, 3, 4) and one flask:
+
+   ```json
+   {
+     "type": "minecraft:entity",
+     "pools": [{
+       "rolls": 1,
+       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
+       "entries": [{ "type": "minecraft:item", "name": "flaskborne:flask",
+                     "functions": [{ "function": "flaskborne:random_flask", "tier": 2 }] }]
+     }]
+   }
+   ```
+
+For a new tier, add the tag, the modifier (and list it in `data/neoforge/loot_modifiers/global_loot_modifiers.json`) and the table.
+
+The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without RunelessRPG there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table.
+
+Bosses that do not drop their loot themselves but place a chest (for example a boss that spawns a reward chest) are handled with a chest loot rule on that chest's loot table.
+
+## Chest loot
+
+Flasks and shards also lie in chests, **in chests of structure mods too**, without any work by the pack. A global loot modifier (`flaskborne:chest_loot`) reads rules from `data/<namespace>/flaskborne/chest_loot/<name>.json`.
+
+**What counts as a chest**, checked every time a loot table is rolled:
+
+1. The table is of type `minecraft:chest` (what vanilla and most structure mods use), or it has no specific type (`minecraft:generic` or no type) and its id contains `chests/`. Entity, block, fishing, archaeology, bartering, gift and shearing tables have their own type and never count.
+2. But tables whose path starts with `pots/` (decorated pots) or `dispensers/` never count: vanilla gives them the chest type too.
+3. And it does not count when the block the loot is rolled for is a vault, a decorated pot or a dispenser/dropper. Vanilla's trial chamber vault tables are of the chest type as well, and only the block tells a vault from a chest.
+
+A trial chamber vault (or any other table) only gets something through a rule that lists its id in `tables`. One opening rolls once: a chest table that includes another table, or a mod that rolls a second table for the same chest, does not give a second result.
+
+Some mods use chest-type loot tables for things that are not chests (rewards, trades, spawner drops). If you see flasks where they do not belong, exclude those tables with a `none` rule (see the examples).
+
+Mods that change chest loot after it was rolled also change Flaskborne's part: for example Loot Integrations cuts every chest down to a number of stacks and removes random stacks, flasks and shards included. Raise the chances for such chests with your own rule if you want the same rate as without that mod.
+
+### A rule
+
+```json
+{
+  "priority": 500,
+  "tables": ["minecraft:chests/simple_dungeon"],
+  "patterns": ["^betterdungeons:"],
+  "dimensions": ["minecraft:overworld"],
+  "any_chest": false,
+  "flasks": { "chance": 0.08, "tiers": { "2": 3, "3": 1 } },
+  "shards": { "chance": 0.08, "min": 1, "max": 2 }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `priority` | whole number, default 0. Per chest only the matching rule with the highest priority counts |
+| `tables` | exact loot table ids; works for any kind of table (also vaults) |
+| `patterns` | Java regular expressions, searched in the table id (use `^` and `$` to anchor); chests only |
+| `dimensions` | dimension ids; empty or missing = every dimension. The dimension of the chest's level |
+| `any_chest` | `true` = every chest |
+| `none` | `true` = these chests get nothing from Flaskborne (cannot have `flasks` or `shards`) |
+| `flasks` | `chance` 0 to 1 for one flask; `tiers` = tier and weight. The tier is picked by weight, then a random valid definition of that tier (like `random_flask`) |
+| `shards` | `chance` 0 to 1; then `min` to `max` Flask Shards (both included) |
+
+A rule needs at least one of `tables`, `patterns` or `any_chest`. A rule without `flasks` rolls no flask, one without `shards` no shards. If several rules match with the same priority, the more exact match wins (`tables` before `patterns` before `any_chest`), then the file id that sorts first.
+
+A file holds one rule or several: `{"rules": [ {...}, {...} ]}`. Files of several data packs **complement each other**; a file with the same id in a pack higher up **replaces** the lower one. Files may use `neoforge:conditions` (for example `neoforge:mod_loaded`). A broken file gets one WARN line in the log and is left out, the others still load; unknown keys get a WARN line too (most likely typos).
+
+### The rules Flaskborne ships (`data/flaskborne/flaskborne/chest_loot/`)
+
+| File | Priority | What |
+|---|---|---|
+| `exclude.json` | 1000 | nothing in the spawn bonus chest, the jungle temple dispenser and village chests (`^minecraft:chests/village/`, `:chests/.*village`) |
+| `vanilla_tier_2.json` | 500 | flask tier 2 with 8 %, shards 8 % (1–2): dungeon, mineshaft, desert and jungle temple, shipwreck treasure, buried treasure, pillager outpost |
+| `vanilla_tier_3.json` | 500 | flask tier 3 with 6 %, shards 15 % (1–3): stronghold, nether fortress, bastion (not the treasure room), woodland mansion, ancient city, trial chamber vault |
+| `vanilla_tier_4.json` | 500 | flask tier 4 with 5 %, shards 15 % (1–3): end city, bastion treasure room, ominous vault |
+| `any_chest_overworld.json` | 10 | every other chest in the Overworld: 4 % (tier 2 : 3 = 3 : 1), shards 8 % (1–2) |
+| `any_chest_the_nether.json` | 10 | Nether: 5 % (tier 3 : 4 = 7 : 3), shards 15 % (1–3) |
+| `any_chest_the_end.json` | 10 | End: 5 % (tier 4), shards 15 % (1–3) |
+| `any_chest_other_dimensions.json` | 0 | every other dimension (mods): 5 % (tier 3 : 4 = 6 : 4), shards 12 % (1–3) |
+
+### Examples
+
+Higher tiers in the chests of a big structure mod:
+
+```json
+{ "priority": 600, "patterns": ["^dungeons_arise:"], "flasks": { "chance": 0.06, "tiers": { "3": 2, "4": 1 } }, "shards": { "chance": 0.15, "min": 1, "max": 3 } }
+```
+
+The reward chest a boss places:
+
+```json
+{ "priority": 600, "tables": ["somemod:chests/boss_reward"], "flasks": { "chance": 0.35, "tiers": { "4": 1 } } }
+```
+
+No flasks in one mod's chests:
+
+```json
+{ "priority": 900, "patterns": ["^somemod:"], "none": true }
+```
+
+Switch off one of Flaskborne's files: put a file with the same path into your pack, for example `data/flaskborne/flaskborne/chest_loot/any_chest_overworld.json` with `{"rules": []}`.
+
+Lootr (one inventory per player) works as it is: every player's inventory is rolled on its own when that player first opens the chest, and Flaskborne's roll is part of it.

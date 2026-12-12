@@ -30,7 +30,7 @@ public final class FlaskComponents {
             .networkSynchronized(ByteBufCodecs.VAR_INT)
             .build();
 
-    /** {@code flaskborne:quality}: quality in percent, 0 to {@link Flasks#MAX_QUALITY}. Missing = 0. */
+    /** {@code flaskborne:quality}: quality in percent, 0 to {@link Flasks#MAX_QUALITY} (raised in the smithing table up to the recipe's {@code max_quality}). Missing = 0. */
     public static final DataComponentType<Integer> QUALITY = DataComponentType.<Integer>builder()
             .persistent(Codec.INT)
             .networkSynchronized(ByteBufCodecs.VAR_INT)

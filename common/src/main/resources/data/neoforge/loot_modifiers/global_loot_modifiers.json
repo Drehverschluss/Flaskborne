@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "entries": [
+    "flaskborne:boss_drops_tier_2",
+    "flaskborne:boss_drops_tier_3",
+    "flaskborne:boss_drops_tier_4",
+    "flaskborne:chest_loot"
+  ]
+}

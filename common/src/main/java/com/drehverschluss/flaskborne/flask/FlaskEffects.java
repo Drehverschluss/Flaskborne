@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -17,14 +18,24 @@ public final class FlaskEffects {
     private static final Map<ResourceLocation, FlaskEffect> EFFECTS = new LinkedHashMap<>();
 
     /**
-     * Life: {@code player.heal}, so every bonus and malus on healing applies (Spell Engine healing_taken, Apothic
+     * Life: {@code player.heal}, share of {@code player.getMaxHealth()}, so every bonus and malus on healing applies (Spell Engine healing_taken, Apothic
      * healing_received, anti-heal effects of bosses; phase 1 report 5). Never setHealth.
      */
     public static final FlaskEffect LIFE = register(new FlaskEffect(Constants.id("life"), null, 0xFFE0303A,
-            (player, amount) -> player.heal((float) amount)));
+            (player, amount) -> player.heal((float) amount), player -> player.getMaxHealth()));
     /** Mana flasks only work with RunelessRPG installed (through {@code Services.MANA}). */
     public static final FlaskEffect MANA = register(new FlaskEffect(Constants.id("mana"), "runelessrpg", 0xFF3A6CF0,
-            (player, amount) -> Services.MANA.giveMana(player, amount)));
+            (player, amount) -> Services.MANA.giveMana(player, amount), new FlaskEffect.Maximum() {
+                @Override
+                public double of(Player player) {
+                    return Services.MANA.maxMana(player);
+                }
+
+                @Override
+                public double displayFactor() {
+                    return Services.MANA.displayFactor();
+                }
+            }));
 
     private FlaskEffects() {}
 

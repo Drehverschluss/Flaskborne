@@ -1,0 +1,11 @@
+{
+  "type": "flaskborne:flask_quality",
+  "base": {
+    "item": "flaskborne:flask"
+  },
+  "addition": {
+    "item": "flaskborne:tempered_bead"
+  },
+  "quality_step": 1,
+  "max_quality": 20
+}

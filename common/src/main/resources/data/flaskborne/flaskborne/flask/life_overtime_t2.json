@@ -1,10 +1,11 @@
 {
   "effect": "flaskborne:life",
   "tier": 2,
-  "max_charges": 35,
+  "max_charges": 30,
   "charges_per_use": 10,
-  "amount": 14.0,
-  "duration_ticks": 60,
+  "amount": 0.0,
+  "amount_percent": 0.3,
+  "duration_ticks": 100,
   "instant_share": 0.0,
   "model": "flaskborne:item/flask/life_overtime_t2"
 }

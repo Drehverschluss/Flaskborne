@@ -169,9 +169,10 @@ public final class FlaskHudEditScreen extends Screen {
         ItemStack stack = Flasks.create(key);
         int color = id.startsWith("mana") ? FlaskEffects.MANA.color() : FlaskEffects.LIFE.color();
         return first
-                ? new FlaskView(slot, stack, true, key.location(), FlaskEffects.LIFE.id(), color, 20, 30, 10, true, false, true, 36, 60, 0.6f)
+                ? new FlaskView(slot, stack, true, key.location(), FlaskEffects.LIFE.id(), color, 20, 30, 10, true, false, true, 36, 60, 0.6f,
+                        5, 0.25f)
                 : new FlaskView(slot, stack, true, key.location(), id.startsWith("mana") ? FlaskEffects.MANA.id() : FlaskEffects.LIFE.id(),
-                        color, 10, 30, 15, false, false, false, 0, 0, 0f);
+                        color, 10, 30, 15, false, false, false, 0, 0, 0f, 3, 0.15f);
     }
 
     @Override

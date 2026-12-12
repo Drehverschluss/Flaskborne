@@ -3,8 +3,9 @@
   "tier": 3,
   "max_charges": 40,
   "charges_per_use": 10,
-  "amount": 22.0,
-  "duration_ticks": 60,
+  "amount": 0.0,
+  "amount_percent": 0.35,
+  "duration_ticks": 100,
   "instant_share": 0.0,
   "model": "flaskborne:item/flask/life_overtime_t3"
 }

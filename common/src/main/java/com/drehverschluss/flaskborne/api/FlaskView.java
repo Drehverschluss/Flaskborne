@@ -26,15 +26,21 @@ import org.jetbrains.annotations.Nullable;
  * @param remainingTicks        ticks until the effect of this slot that ends last is over (0 if none)
  * @param totalTicks            full duration of that sip in ticks (0 if none)
  * @param remainingShare        {@code remainingTicks / totalTicks}, 1 = just started, 0 = none
+ * @param amount                what one sip would restore now, quality included: the fixed part plus the share of the
+ *                              player's current maximum ({@code (amount + amount_percent x maximum) x (1 + quality / 100)}).
+ *                              The server fixes the amount at the moment of the sip. Only the fixed part where the maximum
+ *                              is not known (mana of another player on a client); 0 if not valid
+ * @param amountPercent         share of the maximum one sip restores, quality included, as a fraction (0.3 = 30 %; 0 for a
+ *                              flask with a fixed amount only and if not valid)
  */
 @ApiStatus.Experimental
 public record FlaskView(int slot, ItemStack stack, boolean valid, @Nullable ResourceLocation definition,
                         @Nullable ResourceLocation effect, int effectColor, int charges, int maxCharges, int chargesPerUse,
                         boolean drinkable, boolean blockedByOnePerEffect, boolean effectActive, int remainingTicks,
-                        int totalTicks, float remainingShare) {
+                        int totalTicks, float remainingShare, double amount, float amountPercent) {
     /** No slot, or a slot without a stack. */
     public static final FlaskView EMPTY = new FlaskView(-1, ItemStack.EMPTY, false, null, null, 0, 0, 0, 0, false, false,
-            false, 0, 0, 0f);
+            false, 0, 0, 0f, 0, 0f);
 
     /** Nothing in the slot (or no such slot). */
     public boolean isEmpty() {

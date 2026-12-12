@@ -8,12 +8,17 @@ import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.drink.ClientFlaskState;
 import com.drehverschluss.flaskborne.flask.FlaskItem;
 import com.drehverschluss.flaskborne.hud.FlaskTooltip;
+import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.screen.FlaskborneMenuScreen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -29,6 +34,16 @@ public class FlaskborneNeoForgeClient {
         FlaskKeyMappings.register(modEventBus);
         FlaskHudLayer.register(modEventBus);
         FlaskItem.setTooltipHook(FlaskTooltip::append);
+        // tooltip numbers ("25% of max Life (5)") for the local player
+        FlaskItem.setTooltipPlayer(() -> Minecraft.getInstance().player);
+        // the Tempered Bead tooltip shows step and maximum of the quality recipe the server sent
+        NeoForge.EVENT_BUS.addListener(RecipesUpdatedEvent.class, e -> e.getRecipeManager()
+                .getAllRecipesFor(RecipeType.SMITHING).stream()
+                .map(RecipeHolder::value)
+                .filter(FlaskQualityRecipe.class::isInstance)
+                .map(FlaskQualityRecipe.class::cast)
+                .findFirst()
+                .ifPresent(r -> FlaskQualityRecipe.setShown(r.qualityStep(), r.maxQuality())));
         // mod list -> Config: "Edit layout" and "Settings" (no key of its own, concept 2.3)
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> new FlaskborneMenuScreen(parent));
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {

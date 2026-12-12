@@ -16,7 +16,16 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import com.drehverschluss.flaskborne.loot.RandomFlaskFunction;
+import com.drehverschluss.flaskborne.recycle.FlaskMaterials;
+import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
+import com.drehverschluss.flaskborne.recycle.FlaskSalvageRecipe;
+import com.drehverschluss.flaskborne.recycle.MaterialItem;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
@@ -25,8 +34,9 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Registration on NeoForge: item, data components, the datapack registry of the definitions, creative tab, sounds, the
- * data attachment of the running effects and the display effects.
+ * Registration on NeoForge: items, data components, the datapack registry of the definitions, creative tab, sounds, the
+ * data attachment of the running effects, the display effects, the recipe types (salvage, quality), the loot function
+ * {@code random_flask} and the global loot modifier {@code chest_loot}.
  */
 public final class FlaskborneRegistries {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
@@ -67,6 +77,31 @@ public final class FlaskborneRegistries {
     public static final DeferredItem<FlaskItem> FLASK =
             ITEMS.registerItem("flask", FlaskItem::new, new Item.Properties().stacksTo(1));
 
+    /** Recycling items (concept 5.1), each with one tooltip line. */
+    public static final DeferredItem<MaterialItem> FLASK_SHARD = ITEMS.registerItem("flask_shard",
+            p -> new MaterialItem(p, "tooltip.flaskborne.flask_shard"));
+    public static final DeferredItem<MaterialItem> UNFIRED_BEAD = ITEMS.registerItem("unfired_bead",
+            p -> new MaterialItem(p, "tooltip.flaskborne.unfired_bead"));
+    public static final DeferredItem<MaterialItem> TEMPERED_BEAD = ITEMS.registerItem("tempered_bead",
+            p -> new MaterialItem(p, "tooltip.flaskborne.tempered_bead", FlaskQualityRecipe::shownArgs));
+
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, Constants.MOD_ID);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FlaskSalvageRecipe>> FLASK_SALVAGE =
+            RECIPE_SERIALIZERS.register("flask_salvage", () -> FlaskSalvageRecipe.SERIALIZER);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FlaskQualityRecipe>> FLASK_QUALITY =
+            RECIPE_SERIALIZERS.register("flask_quality", () -> FlaskQualityRecipe.SERIALIZER);
+
+    private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
+            DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Constants.MOD_ID);
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<RandomFlaskFunction>> RANDOM_FLASK =
+            LOOT_FUNCTIONS.register("random_flask", () -> RandomFlaskFunction.TYPE);
+
+    private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Constants.MOD_ID);
+    public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<ChestLootModifier>> CHEST_LOOT =
+            LOOT_MODIFIERS.register("chest_loot", () -> ChestLootModifier.CODEC);
+
     /** Tab icon: the gilded life flask (base model if a pack removed that definition). */
     private static final ResourceKey<FlaskDefinition> ICON =
             ResourceKey.create(FlaskComponents.REGISTRY, Constants.id("life_overtime_t4"));
@@ -76,14 +111,23 @@ public final class FlaskborneRegistries {
                     .title(Component.translatable("itemGroup.flaskborne"))
                     .icon(() -> Flasks.create(ICON))
                     // one full flask per valid definition, pack definitions included (registries of the level)
-                    .displayItems((parameters, output) -> Flasks.allFlasks(parameters.holders()).forEach(output::accept))
+                    .displayItems((parameters, output) -> {
+                        Flasks.allFlasks(parameters.holders()).forEach(output::accept);
+                        output.accept(FLASK_SHARD.get());
+                        output.accept(UNFIRED_BEAD.get());
+                        output.accept(TEMPERED_BEAD.get());
+                    })
                     .build());
 
     private FlaskborneRegistries() {}
 
     public static void register(IEventBus modBus) {
         Flasks.setItem(FLASK);
+        FlaskMaterials.set(FLASK_SHARD, UNFIRED_BEAD, TEMPERED_BEAD);
         ITEMS.register(modBus);
+        RECIPE_SERIALIZERS.register(modBus);
+        LOOT_FUNCTIONS.register(modBus);
+        LOOT_MODIFIERS.register(modBus);
         COMPONENTS.register(modBus);
         TABS.register(modBus);
         SOUNDS.register(modBus);

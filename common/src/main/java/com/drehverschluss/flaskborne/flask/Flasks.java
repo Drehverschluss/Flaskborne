@@ -8,6 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -18,8 +19,11 @@ import org.jetbrains.annotations.Nullable;
  * as unequip + equip (concept 3.1).
  */
 public final class Flasks {
-    /** Highest quality in percent (the source of quality comes in phase 6). */
-    public static final int MAX_QUALITY = 20;
+    /**
+     * Upper limit of the quality component in percent (a safety cap). How high quality really goes is set by the smithing
+     * recipe ({@code flaskborne:flask_quality}, {@code max_quality}, 20 by default).
+     */
+    public static final int MAX_QUALITY = 100;
 
     private static Supplier<? extends Item> item = () -> {
         throw new IllegalStateException("Flask item not registered yet");
@@ -80,9 +84,30 @@ public final class Flasks {
         return (int) ((long) def.maxCharges() * (100 + quality) / 100);
     }
 
-    /** Effective amount of one sip: amount x (1 + quality / 100). */
-    public static float amount(FlaskDefinition def, int quality) {
-        return def.amount() * (1 + quality / 100f);
+    /**
+     * Effective amount of one sip: {@code (amount + amount_percent x maximum) x (1 + quality / 100)}. A maximum that is
+     * NaN or not above 0 adds nothing (only the fixed part then).
+     */
+    public static double amount(FlaskDefinition def, int quality, double maximum) {
+        double share = def.amountPercent() > 0 && maximum > 0 ? def.amountPercent() * maximum : 0;
+        return (def.amount() + share) * qualityFactor(quality);
+    }
+
+    /** {@code 1 + quality / 100}. */
+    public static double qualityFactor(int quality) {
+        return 1 + quality / 100.0;
+    }
+
+    /**
+     * The maximum the share of this definition refers to, for this player now: 0 if the definition has no share, NaN if
+     * the maximum is not known here (for example mana without a mana mod).
+     */
+    public static double maximum(FlaskDefinition def, Player player) {
+        if (!(def.amountPercent() > 0)) {
+            return 0;
+        }
+        FlaskEffect effect = FlaskEffects.get(def.effect());
+        return effect == null ? Double.NaN : effect.maximum().of(player);
     }
 
     /** Current charges, between 0 and the effective highest number; missing component = full. */

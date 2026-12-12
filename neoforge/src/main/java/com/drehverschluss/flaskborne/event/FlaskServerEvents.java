@@ -12,6 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
@@ -26,6 +27,8 @@ public final class FlaskServerEvents {
     private FlaskServerEvents() {}
 
     public static void register() {
+        // chest loot rules: data/<namespace>/flaskborne/chest_loot/*.json
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new ChestLootRulesListener()));
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> {
             FlaskborneServerConfig.load();
             checkDefinitions(e.getServer());

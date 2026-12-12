@@ -1,0 +1,12 @@
+{
+  "priority": 1000,
+  "tables": [
+    "minecraft:chests/spawn_bonus_chest",
+    "minecraft:chests/jungle_temple_dispenser"
+  ],
+  "patterns": [
+    "^minecraft:chests/village/",
+    ":chests/.*village"
+  ],
+  "none": true
+}

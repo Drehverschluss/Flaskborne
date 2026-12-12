@@ -9,8 +9,9 @@
   "tier": 1,
   "max_charges": 30,
   "charges_per_use": 10,
-  "amount": 20.0,
-  "duration_ticks": 60,
+  "amount": 0.0,
+  "amount_percent": 0.25,
+  "duration_ticks": 100,
   "instant_share": 0.0,
   "model": "flaskborne:item/flask/mana_overtime_t1"
 }

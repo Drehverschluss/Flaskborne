@@ -1,0 +1,27 @@
+{
+  "priority": 500,
+  "tables": [
+    "minecraft:chests/stronghold_corridor",
+    "minecraft:chests/stronghold_crossing",
+    "minecraft:chests/stronghold_library",
+    "minecraft:chests/nether_bridge",
+    "minecraft:chests/bastion_bridge",
+    "minecraft:chests/bastion_hoglin_stable",
+    "minecraft:chests/bastion_other",
+    "minecraft:chests/woodland_mansion",
+    "minecraft:chests/ancient_city",
+    "minecraft:chests/ancient_city_ice_box",
+    "minecraft:chests/trial_chambers/reward"
+  ],
+  "flasks": {
+    "chance": 0.06,
+    "tiers": {
+      "3": 1
+    }
+  },
+  "shards": {
+    "chance": 0.15,
+    "min": 1,
+    "max": 3
+  }
+}

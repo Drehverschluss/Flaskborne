@@ -42,14 +42,18 @@ public final class FlaskViews {
         int total = timing == null ? 0 : timing.totalTicks();
         float share = timing == null ? 0f : timing.remainingShare(gameTime);
         if (def == null || effect == null || !effect.available()) {
-            return new FlaskView(slot, stack, false, id, null, 0, 0, 0, 0, false, false, remaining > 0, remaining, total, share);
+            return new FlaskView(slot, stack, false, id, null, 0, 0, 0, 0, false, false, remaining > 0, remaining, total, share,
+                    0, 0f);
         }
         int charges = Flasks.charges(stack, def);
         int max = Flasks.maxCharges(def, Flasks.quality(stack));
         boolean blocked = EquippedFlasks.blockedByLowerSlot(player, slot, def);
         boolean drinkable = !blocked && charges >= def.chargesPerUse();
+        int quality = Flasks.quality(stack);
+        double amount = Flasks.amount(def, quality, Flasks.maximum(def, player));
+        float percent = (float) (def.amountPercent() * Flasks.qualityFactor(quality));
         return new FlaskView(slot, stack, true, id, def.effect(), effect.color(), charges, max, def.chargesPerUse(), drinkable,
-                blocked, remaining > 0, remaining, total, share);
+                blocked, remaining > 0, remaining, total, share, amount, percent);
     }
 
     @Nullable

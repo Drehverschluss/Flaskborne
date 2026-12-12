@@ -20,14 +20,17 @@ import net.minecraft.resources.ResourceLocation;
  * @param tier          tier, 1 and up
  * @param maxCharges    charges when full (before quality)
  * @param chargesPerUse charges one sip costs (quality does not change it)
- * @param amount        total amount one sip restores (before quality)
+ * @param amount        fixed part one sip restores (before quality), 0 or more
+ * @param amountPercent part of the player's maximum (life, mana) one sip restores, 0 to 1 (before quality); the maximum
+ *                      is read at the moment of the sip. A sip restores {@code (amount + amountPercent x maximum) x
+ *                      (1 + quality / 100)}; at least one of {@code amount} and {@code amount_percent} is above 0
  * @param durationTicks ticks over which the part that is not instant is given; 0 = everything instant
  * @param instantShare  share of the amount given at once (0 = all over time, 1 = all instant)
  * @param model         item model, e.g. {@code flaskborne:item/flask/life_overtime_t1}
  *                      ({@code assets/<ns>/models/item/flask/<id>.json})
  */
 public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges, int chargesPerUse, float amount,
-                              int durationTicks, float instantShare, ResourceLocation model) {
+                              float amountPercent, int durationTicks, float instantShare, ResourceLocation model) {
     /** Marker for a missing or unreadable id field. */
     public static final ResourceLocation MISSING_ID = Constants.id("missing");
     /** Marker for a missing or unreadable whole-number field. */
@@ -39,6 +42,7 @@ public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges,
             Codec.INT.lenientOptionalFieldOf("max_charges", MISSING_INT).forGetter(FlaskDefinition::maxCharges),
             Codec.INT.lenientOptionalFieldOf("charges_per_use", MISSING_INT).forGetter(FlaskDefinition::chargesPerUse),
             Codec.FLOAT.lenientOptionalFieldOf("amount", Float.NaN).forGetter(FlaskDefinition::amount),
+            Codec.FLOAT.lenientOptionalFieldOf("amount_percent", Float.NaN).forGetter(FlaskDefinition::amountPercent),
             Codec.INT.lenientOptionalFieldOf("duration_ticks", MISSING_INT).forGetter(FlaskDefinition::durationTicks),
             Codec.FLOAT.lenientOptionalFieldOf("instant_share", Float.NaN).forGetter(FlaskDefinition::instantShare),
             ResourceLocation.CODEC.lenientOptionalFieldOf("model", MISSING_ID).forGetter(FlaskDefinition::model)
@@ -63,8 +67,16 @@ public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges,
         positive(out, "charges_per_use", chargesPerUse);
         if (Float.isNaN(amount)) {
             out.add("'amount' is missing or not a number");
-        } else if (!(amount > 0)) {
-            out.add("'amount' must be greater than 0 (is " + amount + ")");
+        } else if (amount < 0 || Float.isInfinite(amount)) {
+            out.add("'amount' must be 0 or more (is " + amount + ")");
+        }
+        if (Float.isNaN(amountPercent)) {
+            out.add("'amount_percent' is missing or not a number");
+        } else if (amountPercent < 0 || amountPercent > 1) {
+            out.add("'amount_percent' must be between 0 and 1 (is " + amountPercent + ")");
+        }
+        if (amount == 0 && amountPercent == 0) {
+            out.add("'amount' and 'amount_percent' are both 0 (a sip would restore nothing)");
         }
         if (durationTicks == MISSING_INT) {
             out.add("'duration_ticks' is missing or not a whole number");

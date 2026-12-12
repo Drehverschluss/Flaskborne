@@ -3,15 +3,18 @@ package com.drehverschluss.flaskborne.flask;
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The one flask item {@code flaskborne:flask}. Everything it is comes from its definition (component
@@ -22,6 +25,8 @@ public class FlaskItem extends Item {
     private static final String UNKNOWN_KEY = "item.flaskborne.flask.unknown";
     /** Extra tooltip lines of the client (key of the slot the flask is in); nothing on a dedicated server. */
     private static BiConsumer<ItemStack, List<Component>> tooltipHook = (stack, lines) -> {};
+    /** The player a tooltip is for (client: the local player); null on a dedicated server or without a world. */
+    private static Supplier<Player> tooltipPlayer = () -> null;
 
     public FlaskItem(Properties properties) {
         super(properties);
@@ -30,6 +35,11 @@ public class FlaskItem extends Item {
     /** Set by the client entry point. */
     public static void setTooltipHook(BiConsumer<ItemStack, List<Component>> hook) {
         tooltipHook = hook;
+    }
+
+    /** Set by the client entry point: the player whose maximum the tooltip numbers use. */
+    public static void setTooltipPlayer(Supplier<Player> player) {
+        tooltipPlayer = player;
     }
 
     /** Translation key of a definition's name: {@code flask.<namespace>.<id>} (packs can add their own). */
@@ -71,7 +81,7 @@ public class FlaskItem extends Item {
             return;
         }
         int quality = Flasks.quality(stack);
-        lines.add(effectLine(def, quality).withStyle(ChatFormatting.BLUE));
+        lines.add(effectLine(def, quality, tooltipPlayer.get()).withStyle(ChatFormatting.BLUE));
         lines.add(Component.translatable("tooltip.flaskborne.charges", Flasks.charges(stack, def),
                 Flasks.maxCharges(def, quality), def.chargesPerUse()).withStyle(ChatFormatting.GRAY));
         if (quality > 0) {
@@ -87,28 +97,59 @@ public class FlaskItem extends Item {
         tooltipHook.accept(stack, lines);
     }
 
-    /** "Restores 8 Life over 3 s", "Restores 6 Life instantly" or both parts in one line. */
-    public static MutableComponent effectLine(FlaskDefinition def, int quality) {
-        float total = Flasks.amount(def, quality);
+    /**
+     * "Restores 25% of max Life (5) over 5 s", "Restores 6 Life instantly", "Restores 8 + 10% of max Mana instantly" or
+     * both parts in one line. Quality is included in every number. The number in brackets is the amount for
+     * {@code player} right now; without a player or without a known maximum (mana of another player) only the share.
+     */
+    public static MutableComponent effectLine(FlaskDefinition def, int quality, @Nullable Player player) {
         FlaskEffect effect = FlaskEffects.get(def.effect());
-        Component name = effect != null ? effect.displayName() : Component.literal(def.effect().toString());
         float share = def.instantShare();
         String seconds = format(def.durationTicks() / 20f);
-        if (share >= 1) {
-            return Component.translatable("tooltip.flaskborne.restore.instant", format(total), name);
+        if (share >= 1 || def.durationTicks() <= 0) {
+            return Component.translatable("tooltip.flaskborne.restore.instant", amountText(def, quality, player, effect, 1));
         }
         if (share <= 0) {
-            return Component.translatable("tooltip.flaskborne.restore.over_time", format(total), name, seconds);
+            return Component.translatable("tooltip.flaskborne.restore.over_time", amountText(def, quality, player, effect, 1),
+                    seconds);
         }
-        return Component.translatable("tooltip.flaskborne.restore.mixed", format(total * share),
-                format(total * (1 - share)), name, seconds);
+        return Component.translatable("tooltip.flaskborne.restore.mixed", amountText(def, quality, player, effect, share),
+                amountText(def, quality, player, effect, 1 - share), seconds);
+    }
+
+    /**
+     * One amount of the effect line, {@code part} of a whole sip: "6 Life", "25% of max Life (5)", "25% of max Mana"
+     * (maximum unknown) or "8 + 25% of max Life (13)".
+     */
+    static Component amountText(FlaskDefinition def, int quality, @Nullable Player player, @Nullable FlaskEffect effect,
+                                double part) {
+        double factor = Flasks.qualityFactor(quality) * part;
+        Component name = effect != null ? effect.displayName() : Component.literal(def.effect().toString());
+        double fixed = def.amount() * factor;
+        if (!(def.amountPercent() > 0)) {
+            return Component.translatable("tooltip.flaskborne.amount.fixed", format(fixed), name);
+        }
+        Component maxName = effect != null ? effect.maxName() : Component.literal("max " + def.effect());
+        String percent = format(def.amountPercent() * 100 * factor);
+        double maximum = player == null ? Double.NaN : Flasks.maximum(def, player);
+        boolean known = maximum > 0 && effect != null;
+        boolean withFixed = def.amount() > 0;
+        if (!known) {
+            return withFixed
+                    ? Component.translatable("tooltip.flaskborne.amount.both", format(fixed), percent, maxName)
+                    : Component.translatable("tooltip.flaskborne.amount.percent", percent, maxName);
+        }
+        String total = format(Flasks.amount(def, quality, maximum) * part * effect.maximum().displayFactor());
+        return withFixed
+                ? Component.translatable("tooltip.flaskborne.amount.both_value", format(fixed), percent, maxName, total)
+                : Component.translatable("tooltip.flaskborne.amount.percent_value", percent, maxName, total);
     }
 
     /**
      * Whole numbers without ".0", otherwise one decimal; the decimal separator comes from the language file
      * ({@code flaskborne.format.decimal_separator}, "," in German).
      */
-    public static String format(float value) {
+    public static String format(double value) {
         long tenths = Math.round(value * 10.0);
         if (tenths % 10 == 0) {
             return Long.toString(tenths / 10);

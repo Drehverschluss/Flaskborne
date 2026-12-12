@@ -1,0 +1,19 @@
+{
+  "priority": 500,
+  "tables": [
+    "minecraft:chests/end_city_treasure",
+    "minecraft:chests/bastion_treasure",
+    "minecraft:chests/trial_chambers/reward_ominous"
+  ],
+  "flasks": {
+    "chance": 0.05,
+    "tiers": {
+      "4": 1
+    }
+  },
+  "shards": {
+    "chance": 0.15,
+    "min": 1,
+    "max": 3
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "any_chest": true,
+  "dimensions": [
+    "minecraft:overworld"
+  ],
+  "flasks": {
+    "chance": 0.04,
+    "tiers": {
+      "2": 3,
+      "3": 1
+    }
+  },
+  "shards": {
+    "chance": 0.08,
+    "min": 1,
+    "max": 2
+  }
+}

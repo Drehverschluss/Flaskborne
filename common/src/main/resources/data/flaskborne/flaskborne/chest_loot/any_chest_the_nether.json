@@ -1,0 +1,19 @@
+{
+  "priority": 10,
+  "any_chest": true,
+  "dimensions": [
+    "minecraft:the_nether"
+  ],
+  "flasks": {
+    "chance": 0.05,
+    "tiers": {
+      "3": 7,
+      "4": 3
+    }
+  },
+  "shards": {
+    "chance": 0.15,
+    "min": 1,
+    "max": 3
+  }
+}

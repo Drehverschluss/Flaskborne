@@ -1,0 +1,23 @@
+{
+  "priority": 500,
+  "tables": [
+    "minecraft:chests/simple_dungeon",
+    "minecraft:chests/abandoned_mineshaft",
+    "minecraft:chests/desert_pyramid",
+    "minecraft:chests/jungle_temple",
+    "minecraft:chests/shipwreck_treasure",
+    "minecraft:chests/buried_treasure",
+    "minecraft:chests/pillager_outpost"
+  ],
+  "flasks": {
+    "chance": 0.08,
+    "tiers": {
+      "2": 1
+    }
+  },
+  "shards": {
+    "chance": 0.08,
+    "min": 1,
+    "max": 2
+  }
+}

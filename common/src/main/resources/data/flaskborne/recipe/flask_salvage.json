@@ -1,0 +1,10 @@
+{
+  "type": "flaskborne:flask_salvage",
+  "category": "misc",
+  "result": "flaskborne:flask_shard",
+  "shards_per_tier": {
+    "2": 1,
+    "3": 3,
+    "4": 5
+  }
+}

@@ -4,6 +4,7 @@ import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.compat.runelessrpg.RunelessManaBridge;
 import com.drehverschluss.flaskborne.platform.services.IManaBridge;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 
 /**
@@ -31,5 +32,15 @@ public class NeoForgeManaBridge implements IManaBridge {
     @Override
     public void giveMana(ServerPlayer player, double amount) {
         delegate().giveMana(player, amount);
+    }
+
+    @Override
+    public double maxMana(Player player) {
+        return delegate().maxMana(player);
+    }
+
+    @Override
+    public double displayFactor() {
+        return delegate().displayFactor();
     }
 }
