@@ -32,8 +32,9 @@ public final class FlaskHudRenderer {
     static final float EMPTY_BRIGHTNESS = 0.32f;
     /** Dark ground of the bars (the empty part of Hudscope's effect bars). */
     static final int BAR_GROUND = 0xFF0E080E;
-    /** Smallest height of one sip's segment in the charge bar for the notches to be drawn. */
+    /** Smallest height of one sip in the charge bar for the marks to be drawn. */
     static final int SEGMENT_MIN = 2;
+    static final int MARK = 0xFFFFFFFF;
     static final int TEXT = 0xFFFFFFFF;
     static final int TEXT_ZERO = 0xFFA0A0A0;
     /** In front of the item, like vanilla's item decorations. */
@@ -158,7 +159,7 @@ public final class FlaskHudRenderer {
         g.setColor(1f, 1f, 1f, 1f);
     }
 
-    /** BAR: 2 px over the two right columns, filled from the bottom in the effect colour, a mark at one sip. */
+    /** BAR: 2 px over the two right columns, filled from the bottom in the effect colour, a white mark beside it at every sip. */
     private static void chargeBar(GuiGraphics g, FlaskView view, int ix, int iy, boolean durationBar) {
         int left = ix + 14;
         int top = iy;
@@ -167,27 +168,17 @@ public final class FlaskHudRenderer {
         g.fill(left, top, left + 2, bottom, BAR_GROUND);
         int filled = view.charges() <= 0 ? 0 : Mth.clamp(Mth.ceil(view.chargeShare() * height), 1, height);
         g.fill(left, bottom - filled, left + 2, bottom, 0xFF000000 | view.effectColor());
-        // a notch at every sip: one segment = one sip, from the flask's own values (quality and later affixes included), so a
-        // flask with more charges gets more segments; the last one is shorter if the charges are not a whole number of sips.
-        // Dark in the filled part, a dim line in the effect colour in the empty part. No notches if a segment would be under 2 px.
+        // a white mark beside the bar (1 px left of it) at every sip: the marks divide the bar into sips, from the flask's own
+        // values (quality and later affixes included), so a flask with more charges gets more marks; the last part is shorter
+        // if the charges are not a whole number of sips. No marks if one sip would be under 2 px of the bar.
         int perUse = view.chargesPerUse();
         int max = view.maxCharges();
         if (perUse > 0 && perUse < max && perUse * height >= SEGMENT_MIN * max) {
-            int dim = dim(view.effectColor());
             for (int sip = perUse; sip < max; sip += perUse) {
                 int mark = bottom - Mth.clamp(Math.round(sip / (float) max * height), 1, height - 1);
-                boolean inFill = mark >= bottom - filled;
-                g.fill(left, mark, left + 2, mark + 1, inFill ? BAR_GROUND : dim);
+                g.fill(left - 1, mark, left, mark + 1, MARK);
             }
         }
-    }
-
-    /** The colour at 45 % brightness, opaque. */
-    private static int dim(int color) {
-        int r = (color >> 16 & 0xFF) * 45 / 100;
-        int gr = (color >> 8 & 0xFF) * 45 / 100;
-        int b = (color & 0xFF) * 45 / 100;
-        return 0xFF000000 | r << 16 | gr << 8 | b;
     }
 
     /** Duration BAR: 16 x 2 over the two lowest rows, dark ground, the colour shrinks from the right. */
