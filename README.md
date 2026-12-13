@@ -22,10 +22,10 @@ I built Flaskborne mainly for my modpack [ImmersiveRPG & MineColonies](https://w
 >
 > **Data-driven.** Flask definitions, recipes, boss drops, chest loot and which kills give charges are data pack files; the numbers are in two JSON configs.
 
+- CurseForge: [curseforge.com/minecraft/mc-mods/flaskborne-rpg-potions](https://www.curseforge.com/minecraft/mc-mods/flaskborne-rpg-potions)
 - Wiki: [github.com/Drehverschluss/Flaskborne/wiki](https://github.com/Drehverschluss/Flaskborne/wiki)
 - For pack makers: [docs/DATAPACKS.md](docs/DATAPACKS.md), for HUD mods: [docs/API.md](docs/API.md)
 - Bug reports and suggestions: [issue tracker](https://github.com/Drehverschluss/Flaskborne/issues)
-<!-- CurseForge link will be added later (the project page does not exist yet). -->
 
 ## Screenshots
 
