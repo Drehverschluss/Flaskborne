@@ -1,11 +1,8 @@
 package com.drehverschluss.flaskborne.loot;
 
 import com.drehverschluss.flaskborne.Constants;
-import com.drehverschluss.flaskborne.flask.Flasks;
-import com.drehverschluss.flaskborne.recycle.FlaskMaterials;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
@@ -30,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Flasks and shards in chests (concept 2.2 "Truhen"), called by the loader's global loot modifier for every rolled loot
+ * Flasks, shards and affix templates in chests (concept 2.2 "Truhen", 9.6), called by the loader's global loot modifier for every rolled loot
  * table. The loader only calls it for the table that is opened directly (NeoForge applies global loot modifiers in
  * {@code LootTable.getRandomItems}; tables nested with {@code minecraft:loot_table} entries roll "raw"), so a chest
  * table that includes another one rolls once.
@@ -111,7 +108,7 @@ public final class ChestLoot {
         ResourceLocation dimension = level.dimension().location();
         boolean chest = isChest(level, table) && !containerIsNoChest(context);
         ChestLootRule rule = ChestLootRules.select(table, chest, dimension);
-        if (rule == null || rule.none() || rule.flasks().isEmpty() && rule.shards().isEmpty()) {
+        if (rule == null || rule.none() || rule.rolls().isEmpty()) {
             return loot;
         }
         if (!firstRollOfOpening(context, dimension)) {
@@ -137,46 +134,14 @@ public final class ChestLoot {
         return true;
     }
 
-    /** Rolls the flask and the shards of {@code rule} into {@code loot} (also used by tests). */
-    public static void roll(ObjectArrayList<ItemStack> loot, LootContext context, ChestLootRule rule, ResourceLocation table) {
+    /** Rolls the flask, the shards and the template of {@code rule} into {@code loot} (also used by tests). */
+    public static LootRolls.Rolled roll(ObjectArrayList<ItemStack> loot, LootContext context, ChestLootRule rule, ResourceLocation table) {
         RandomSource random = context.getRandom();
-        ItemStack flask = ItemStack.EMPTY;
-        int shards = 0;
-        if (rule.flasks().isPresent()) {
-            ChestLootRule.FlaskRoll roll = rule.flasks().get();
-            if (random.nextFloat() < roll.chance()) {
-                int tier = pickTier(roll, random);
-                flask = FlaskLoot.randomFlask(context.getLevel().registryAccess(), tier, random);
-                if (!flask.isEmpty()) {
-                    loot.add(flask);
-                }
-            }
-        }
-        if (rule.shards().isPresent()) {
-            ChestLootRule.ShardRoll roll = rule.shards().get();
-            if (random.nextFloat() < roll.chance()) {
-                shards = roll.min() + random.nextInt(roll.max() - roll.min() + 1);
-                if (shards > 0) {
-                    loot.add(new ItemStack(FlaskMaterials.shard(), shards));
-                }
-            }
-        }
+        LootRolls.Rolled rolled = rule.rolls().roll(context.getLevel().registryAccess(), random, loot::add);
         if (Constants.LOG.isDebugEnabled()) {
-            Constants.LOG.debug("Chest loot {} in {}: rule {} -> flask {}, shards {}", table,
-                    context.getLevel().dimension().location(), rule.name(),
-                    flask.isEmpty() ? "-" : Objects.toString(Flasks.key(flask)), shards);
+            Constants.LOG.debug("Chest loot {} in {}: rule {} -> {}", table, context.getLevel().dimension().location(),
+                    rule.name(), rolled);
         }
-    }
-
-    /** A tier by weight. */
-    static int pickTier(ChestLootRule.FlaskRoll roll, RandomSource random) {
-        int r = random.nextInt(roll.totalWeight());
-        for (Map.Entry<Integer, Integer> entry : roll.tiers().entrySet()) {
-            r -= entry.getValue();
-            if (r < 0) {
-                return entry.getKey();
-            }
-        }
-        return roll.tiers().keySet().iterator().next();
+        return rolled;
     }
 }

@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "brutalbosses"
+    }
+  ],
+  "markers": [
+    "brutalbosses:boss"
+  ],
+  "flasks": {
+    "chance": 0.15,
+    "tiers": {
+      "3": 1
+    }
+  },
+  "templates": {
+    "chance": 0.25,
+    "roll_min": 0.25,
+    "roll_max": 1
+  }
+}

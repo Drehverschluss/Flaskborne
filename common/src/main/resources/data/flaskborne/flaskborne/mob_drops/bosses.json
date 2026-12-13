@@ -1,0 +1,52 @@
+{
+  "rules": [
+    {
+      "entities": [
+        "#flaskborne:drops/tier_2"
+      ],
+      "flasks": {
+        "chance": 0.25,
+        "tiers": {
+          "2": 1
+        }
+      },
+      "templates": {
+        "chance": 0.3,
+        "roll_min": 0,
+        "roll_max": 1
+      }
+    },
+    {
+      "entities": [
+        "#flaskborne:drops/tier_3"
+      ],
+      "flasks": {
+        "chance": 0.3,
+        "tiers": {
+          "3": 1
+        }
+      },
+      "templates": {
+        "chance": 0.4,
+        "roll_min": 0.25,
+        "roll_max": 1
+      }
+    },
+    {
+      "entities": [
+        "#flaskborne:drops/tier_4"
+      ],
+      "flasks": {
+        "chance": 0.35,
+        "tiers": {
+          "4": 1
+        }
+      },
+      "templates": {
+        "chance": 0.5,
+        "roll_min": 0.5,
+        "roll_max": 1
+      }
+    }
+  ]
+}

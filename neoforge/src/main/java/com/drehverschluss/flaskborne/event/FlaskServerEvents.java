@@ -36,8 +36,11 @@ public final class FlaskServerEvents {
     private FlaskServerEvents() {}
 
     public static void register() {
-        // chest loot rules: data/<namespace>/flaskborne/chest_loot/*.json
-        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> e.addListener(new ChestLootRulesListener()));
+        // chest loot rules: data/<namespace>/flaskborne/chest_loot/*.json, mob drop rules: .../mob_drops/*.json
+        NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, e -> {
+            e.addListener(RuleFilesListener.chestLoot());
+            e.addListener(RuleFilesListener.mobDrops());
+        });
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> {
             FlaskborneServerConfig.load();
             checkDefinitions(e.getServer());

@@ -144,34 +144,132 @@ With Accessories and the Accessories Compatibility Layer, the Curios file alone 
 
 ## Boss drops
 
-Three parts per flask tier N (the mod ships tiers 2, 3 and 4):
+Bosses drop flasks and affix templates through the **mob drop rules** (next section). Flaskborne's rule file `data/flaskborne/flaskborne/mob_drops/bosses.json` picks the bosses by three entity tags, one per flask tier:
 
-1. **Entity tag** `data/flaskborne/tags/entity_type/drops/tier_N.json`: the bosses that drop a flask of tier N. By default: tier 2 Elder Guardian, tier 3 Wither and Ender Dragon, tier 4 Warden. A pack replaces the tag with its own bosses:
+| Tag | Default | Flask | Template |
+|---|---|---|---|
+| `flaskborne:drops/tier_2` | Elder Guardian | 25 %, tier 2 | 30 %, roll 0–1 |
+| `flaskborne:drops/tier_3` | Wither, Ender Dragon | 30 %, tier 3 | 40 %, roll 0.25–1 |
+| `flaskborne:drops/tier_4` | Warden | 35 %, tier 4 | 50 %, roll 0.5–1 |
 
-   ```json
-   { "replace": true, "values": ["#mypack:boss_tier_1", { "id": "somemod:big_boss", "required": false }] }
-   ```
+A pack puts its own bosses into the tags (`data/flaskborne/tags/entity_type/drops/tier_N.json`):
 
-2. **Global loot modifier** `data/flaskborne/loot_modifiers/boss_drops_tier_N.json` (`neoforge:add_table`): when an entity in the tag is killed by a player, it rolls the table below. Looting does not matter.
-3. **Loot table** `data/flaskborne/loot_table/boss_drops/tier_N.json`: the chance (25 %, 30 %, 35 % for tiers 2, 3, 4) and one flask:
+```json
+{ "replace": true, "values": ["#mypack:boss_tier_1", { "id": "somemod:big_boss", "required": false }] }
+```
 
-   ```json
-   {
-     "type": "minecraft:entity",
-     "pools": [{
-       "rolls": 1,
-       "conditions": [{ "condition": "minecraft:random_chance", "chance": 0.25 }],
-       "entries": [{ "type": "minecraft:item", "name": "flaskborne:flask",
-                     "functions": [{ "function": "flaskborne:random_flask", "tier": 2 }] }]
-     }]
-   }
-   ```
+An empty tag (`{"replace": true, "values": []}`) switches that tier off. To change the chances, replace `bosses.json` with a file of the same path in your pack; for a new tier, add a rule (in your own file) with your own tag.
 
-For a new tier, add the tag, the modifier (and list it in `data/neoforge/loot_modifiers/global_loot_modifiers.json`) and the table.
+The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without RunelessRPG there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table; the mob drop rules and chest rules use the same rule.
 
-The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without RunelessRPG there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table.
+### Moving from 0.1.0
 
-Bosses that do not drop their loot themselves but place a chest (for example a boss that spawns a reward chest) are handled with a chest loot rule on that chest's loot table.
+*Changed in 0.2.0.* In 0.1.0 the boss drops were three global loot modifiers (`flaskborne:boss_drops_tier_2..4`, type `neoforge:add_table`) with the loot tables `flaskborne:boss_drops/tier_2..4`. They are gone; the rule file `bosses.json` replaces them.
+
+- The tags `flaskborne:drops/tier_2..4` still pick the bosses. Tag files of your pack keep working as they are.
+- If your pack **replaced** the tables `data/flaskborne/loot_table/boss_drops/tier_N.json` or the modifiers `data/flaskborne/loot_modifiers/boss_drops_tier_N.json`, those files are no longer used. Move your chances to a mob drop rule (replace `data/flaskborne/flaskborne/mob_drops/bosses.json`).
+- If your pack wrote the ids `flaskborne:boss_drops_tier_N` into its own `data/neoforge/loot_modifiers/global_loot_modifiers.json`, take them out. Without the files NeoForge only logs a WARN line per id ("Could not decode GlobalLootModifier"); a pack that also kept its own copies of the modifier and table files rolls them **in addition** to the new rule, so bosses would drop twice.
+- Bosses that place a chest instead of dropping their loot: see "Bosses that place a chest" below.
+
+## Mob drops
+
+*New in 0.2.0.* Rules in `data/<namespace>/flaskborne/mob_drops/<name>.json` give flasks, shards and affix templates when certain mobs die. They work like the chest loot rules: a file holds one rule or `{"rules": [ {...}, {...} ]}`, files of several data packs complement each other, a file with the same id in a pack higher up replaces the lower one, `neoforge:conditions` work (for example `neoforge:mod_loaded`), a broken file gets one WARN line and the others still load, unknown keys get a WARN line too.
+
+**When it rolls:** once per death (NeoForge's `LivingDropsEvent`, which comes exactly once, also for the Ender Dragon and when other mods add loot to the mob), and only when a **player** killed the mob: by hand, with a projectile or a spell, through a tamed animal or summon, or by fire, falling and the like within 100 ticks after a player's hit (the same rule as for the charges). Kills by commands, lava, mobs or **fake players** (machines, MineColonies citizens) give nothing, whatever `charges.fakePlayers` says. Looting does not matter. The items drop where the mob died, like its normal drops (grave and loot mods see them too). If another mod cancels the drops, Flaskborne adds nothing.
+
+### A rule
+
+```json
+{
+  "priority": 0,
+  "entities": ["#flaskborne:drops/tier_3", "somemod:big_golem"],
+  "require": ["#flaskborne:minibosses"],
+  "markers": ["apotheosis:invader"],
+  "exclude": ["minecraft:wither"],
+  "flasks": { "chance": 0.3, "tiers": { "3": 1 } },
+  "shards": { "chance": 0.5, "min": 1, "max": 3 },
+  "templates": { "chance": 0.4, "roll_min": 0.25, "roll_max": 1, "slot": "any" }
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `priority` | whole number, default 0. Per death only one rule counts (below) |
+| `entities` | entity type ids and `#tags`; one match is enough. Ids of mods that are not installed simply never match |
+| `markers` | marker ids (below); one match is enough |
+| `require` | `#tags` only; the mob's type must be in **all** of them |
+| `exclude` | ids and `#tags`; a mob of such a type never matches this rule (also not by marker) |
+| `none` | `true` = these mobs get nothing from Flaskborne (cannot have `flasks`, `shards` or `templates`); use it with a high priority to take mobs out of another rule |
+| `flasks` | `chance` 0 to 1 for one flask; `tiers` = tier and weight. The tier is picked by weight, then a random valid definition of that tier |
+| `shards` | `chance` 0 to 1; then `min` to `max` Flask Shards (both included) |
+| `templates` | `chance` 0 to 1 for one affix template; `roll_min` and `roll_max` (0 to 1, default 0 and 1); `slot` `prefix`, `suffix` or `any` (default). The affix is drawn by weight, the roll evenly in the range (like `flaskborne:random_affix_template`) |
+
+A rule needs `entities` or `markers` (or both: then either one is enough). A rule without `flasks` rolls no flask, and so on.
+
+**Which rule counts:** exactly one per death. The rule with the highest `priority`; on equal priority the more exact selection (a marker before an id before a tag); then the file id that sorts first, then the position in the file. So with the same priority a rule for `apotheosis:invader` wins over a rule for skeletons, and a rule for `minecraft:skeleton` wins over one for `#minecraft:skeletons`. To combine results for one mob, put them into one rule.
+
+### Markers
+
+Some mods turn normal mobs into bosses or elites, so no entity type or tag can find them. Flaskborne recognises them by their mark, only if the mod is installed and without depending on it (the same marks give boss charges, see "Markers: bosses without a type of their own"):
+
+| Marker id | Mod | Mob |
+|---|---|---|
+| `apotheosis:invader` | Apotheosis | invaders (`apoth.boss` in the mob's data, e.g. from `/apoth spawn_boss`) |
+| `apotheosis:elite` | Apotheosis | elites (`apoth.miniboss`), also those of gateways |
+| `brutalbosses:boss` | Brutal Bosses | every Brutal Boss |
+
+A rule with another marker id gets a WARN line (most likely a typo). `charges.markers` in the server config only switches the marks off for the charges; for the mob drop rules switch the rule file off instead.
+
+### The rules Flaskborne ships (`data/flaskborne/flaskborne/mob_drops/`)
+
+The file names are the ids you need to replace or switch off a file.
+
+| File (id) | Only with | Mobs | Flask | Template |
+|---|---|---|---|---|
+| `bosses.json` (`flaskborne:bosses`) | – | `#flaskborne:drops/tier_2` / `tier_3` / `tier_4` | 25 % tier 2 / 30 % tier 3 / 35 % tier 4 | 30 % (0–1) / 40 % (0.25–1) / 50 % (0.5–1) |
+| `apotheosis.json` (`flaskborne:apotheosis`) | Apotheosis | marker `apotheosis:invader` | 25 %, tier 3 | 25 %, 0.25–1 |
+| | | marker `apotheosis:elite` | 10 %, tier 2 | 4 %, 0–1 |
+| `brutalbosses.json` (`flaskborne:brutalbosses`) | Brutal Bosses | marker `brutalbosses:boss` | 15 %, tier 3 | 25 %, 0.25–1 |
+| `renegades.json` (`flaskborne:renegades`) | Renegades | the ten classes `renegades:warrior`, `rogue`, `paladin`, `archer`, `wizard`, `priest`, `elemental_wizard`, `berserker`, `bard`, `forcemaster` | 10 %, tier 2 | 3 %, 0–1 |
+
+All rules have priority 0 and give no shards. Minibosses get no rule of their own: the Elder Guardian is a miniboss and stays at the full boss chance. A pack that wants half the chance for its minibosses adds a rule with the same `entities`, `"require": ["#flaskborne:minibosses"]` and a higher priority.
+
+Switch one file off: put a file with the same path into your pack, for example `data/flaskborne/flaskborne/mob_drops/apotheosis.json` with `{"rules": []}`. With KubeJS: `kubejs/data/flaskborne/flaskborne/mob_drops/apotheosis.json`.
+
+### Examples
+
+Half the chances for minibosses among the tier 3 bosses:
+
+```json
+{ "priority": 10, "entities": ["#flaskborne:drops/tier_3"], "require": ["#flaskborne:minibosses"], "flasks": { "chance": 0.15, "tiers": { "3": 1 } }, "templates": { "chance": 0.2, "roll_min": 0.25, "roll_max": 1 } }
+```
+
+A mod's elite mobs give shards and a suffix template:
+
+```json
+{ "entities": ["#somemod:elites"], "shards": { "chance": 0.5, "min": 1, "max": 2 }, "templates": { "chance": 0.05, "slot": "suffix" } }
+```
+
+No drops from one boss that is in a tier tag:
+
+```json
+{ "priority": 100, "entities": ["somemod:training_dummy_boss"], "none": true }
+```
+
+### Bosses that place a chest
+
+Some bosses do not drop their loot themselves but place a chest when they die. Some of them destroy the drops around them while they do so: the Gauntlet of Bosses of Mass Destruction explodes a moment after its death, and the explosion destroys every item on the ground, a flask from a mob drop rule included. For such bosses give the rule to the **chest** instead, with a chest loot rule on the chest's loot table, and leave the boss out of the mob drop rules:
+
+```json
+{
+  "priority": 600,
+  "tables": ["bosses_of_mass_destruction:chests/gauntlet"],
+  "flasks": { "chance": 0.3, "tiers": { "3": 1 } },
+  "templates": { "chance": 0.4, "roll_min": 0.25, "roll_max": 1 }
+}
+```
+
+The chest is rolled when a player first opens it (with Lootr once per player), so a template or flask lands in the chest with the boss's other loot. The Gauntlet is in no tag of Flaskborne; if your pack put it into a tier tag, exclude it there or add a `none` rule for it.
 
 ## Which kills give charges
 
@@ -216,11 +314,11 @@ The order: `no_charges`, markers (below), the data map `flaskborne:kill_charges`
 | Apotheosis | elites (`apoth.miniboss`) | miniboss: `perMinibossKill` |
 | Brutal Bosses | every Brutal Boss | boss: `perBossKill` and `perBossHit` |
 
-Markers come right after `flaskborne:no_charges`, before the data map and the tags: an Apotheosis invader or a Brutal Boss always gives the boss charges (`perBossKill`, and `perBossHit` for hits), an Apotheosis elite the miniboss charges (`perMinibossKill`), also when its mob type is in the data map (an invader skeleton gives 30, not the data map value of skeletons). `charges.markers` in `config/flaskborne/server.json` (default `true`, `/flaskborne reload`) switches them off: those mobs then count like the mob they are. If Brutal Bosses changes its code, the log shows one WARN line and its bosses count as normal mobs.
+Markers come right after `flaskborne:no_charges`, before the data map and the tags: an Apotheosis invader or a Brutal Boss always gives the boss charges (`perBossKill`, and `perBossHit` for hits), an Apotheosis elite the miniboss charges (`perMinibossKill`), also when its mob type is in the data map (an invader skeleton gives 30, not the data map value of skeletons). `charges.markers` in `config/flaskborne/server.json` (default `true`, `/flaskborne reload`) switches them off: those mobs then count like the mob they are. If Brutal Bosses changes its code, the log shows one WARN line and its bosses count as normal mobs. The same marks select mobs for the mob drop rules (marker ids `apotheosis:invader`, `apotheosis:elite`, `brutalbosses:boss`, see "Mob drops"); `charges.markers` does not change that.
 
 ## Chest loot
 
-Flasks and shards also lie in chests, **in chests of structure mods too**, without any work by the pack. A global loot modifier (`flaskborne:chest_loot`) reads rules from `data/<namespace>/flaskborne/chest_loot/<name>.json`.
+Flasks, shards and affix templates also lie in chests, **in chests of structure mods too**, without any work by the pack. A global loot modifier (`flaskborne:chest_loot`) reads rules from `data/<namespace>/flaskborne/chest_loot/<name>.json`.
 
 **What counts as a chest**, checked every time a loot table is rolled:
 
@@ -244,7 +342,8 @@ Mods that change chest loot after it was rolled also change Flaskborne's part: f
   "dimensions": ["minecraft:overworld"],
   "any_chest": false,
   "flasks": { "chance": 0.08, "tiers": { "2": 3, "3": 1 } },
-  "shards": { "chance": 0.08, "min": 1, "max": 2 }
+  "shards": { "chance": 0.08, "min": 1, "max": 2 },
+  "templates": { "chance": 0.06, "roll_min": 0, "roll_max": 1, "slot": "any" }
 }
 ```
 
@@ -255,26 +354,29 @@ Mods that change chest loot after it was rolled also change Flaskborne's part: f
 | `patterns` | Java regular expressions, searched in the table id (use `^` and `$` to anchor); chests only |
 | `dimensions` | dimension ids; empty or missing = every dimension. The dimension of the chest's level |
 | `any_chest` | `true` = every chest |
-| `none` | `true` = these chests get nothing from Flaskborne (cannot have `flasks` or `shards`) |
+| `none` | `true` = these chests get nothing from Flaskborne (cannot have `flasks`, `shards` or `templates`) |
 | `flasks` | `chance` 0 to 1 for one flask; `tiers` = tier and weight. The tier is picked by weight, then a random valid definition of that tier (like `random_flask`) |
 | `shards` | `chance` 0 to 1; then `min` to `max` Flask Shards (both included) |
+| `templates` | *New in 0.2.0.* `chance` 0 to 1 for one affix template; `roll_min` and `roll_max` (0 to 1, default 0 and 1) set the range of its roll, `slot` (`prefix`, `suffix` or `any`, default) which affixes can be drawn. The affix is drawn by weight, the roll evenly in the range, with the chest's random numbers (Lootr rolls per player), like `flaskborne:random_affix_template` |
 
-A rule needs at least one of `tables`, `patterns` or `any_chest`. A rule without `flasks` rolls no flask, one without `shards` no shards. If several rules match with the same priority, the more exact match wins (`tables` before `patterns` before `any_chest`), then the file id that sorts first.
+A rule needs at least one of `tables`, `patterns` or `any_chest`. A rule without `flasks` rolls no flask, one without `shards` no shards, one without `templates` no templates (rule files from 0.1.0 stay valid and give no templates). If several rules match with the same priority, the more exact match wins (`tables` before `patterns` before `any_chest`), then the file id that sorts first.
 
 A file holds one rule or several: `{"rules": [ {...}, {...} ]}`. Files of several data packs **complement each other**; a file with the same id in a pack higher up **replaces** the lower one. Files may use `neoforge:conditions` (for example `neoforge:mod_loaded`). A broken file gets one WARN line in the log and is left out, the others still load; unknown keys get a WARN line too (most likely typos).
 
 ### The rules Flaskborne ships (`data/flaskborne/flaskborne/chest_loot/`)
 
-| File | Priority | What |
-|---|---|---|
-| `exclude.json` | 1000 | nothing in the spawn bonus chest, the jungle temple dispenser and village chests (`^minecraft:chests/village/`, `:chests/.*village`) |
-| `vanilla_tier_2.json` | 500 | flask tier 2 with 8 %, shards 8 % (1–2): dungeon, mineshaft, desert and jungle temple, shipwreck treasure, buried treasure, pillager outpost |
-| `vanilla_tier_3.json` | 500 | flask tier 3 with 6 %, shards 15 % (1–3): stronghold, nether fortress, bastion (not the treasure room), woodland mansion, ancient city, trial chamber vault |
-| `vanilla_tier_4.json` | 500 | flask tier 4 with 5 %, shards 15 % (1–3): end city, bastion treasure room, ominous vault |
-| `any_chest_overworld.json` | 10 | every other chest in the Overworld: 4 % (tier 2 : 3 = 3 : 1), shards 8 % (1–2) |
-| `any_chest_the_nether.json` | 10 | Nether: 5 % (tier 3 : 4 = 7 : 3), shards 15 % (1–3) |
-| `any_chest_the_end.json` | 10 | End: 5 % (tier 4), shards 15 % (1–3) |
-| `any_chest_other_dimensions.json` | 0 | every other dimension (mods): 5 % (tier 3 : 4 = 6 : 4), shards 12 % (1–3) |
+| File | Priority | What | Flask | Shards | Template |
+|---|---|---|---|---|---|
+| `exclude.json` | 1000 | spawn bonus chest, jungle temple dispenser, village chests (`^minecraft:chests/village/`, `:chests/.*village`) | – | – | – |
+| `vanilla_tier_2.json` | 500 | dungeon, mineshaft, desert and jungle temple, shipwreck treasure, buried treasure, pillager outpost | 8 %, tier 2 | 8 %, 1–2 | 6 %, roll 0–1 |
+| `vanilla_tier_3.json` | 500 | stronghold, nether fortress, bastion (not the treasure room), woodland mansion, ancient city, trial chamber vault | 6 %, tier 3 | 15 %, 1–3 | 10 %, 0.25–1 |
+| `vanilla_tier_4.json` | 500 | end city, bastion treasure room, ominous vault | 5 %, tier 4 | 15 %, 1–3 | 12 %, 0.5–1 |
+| `any_chest_overworld.json` | 10 | every other chest in the Overworld | 4 %, tier 2 : 3 = 3 : 1 | 8 %, 1–2 | 3 %, 0–1 |
+| `any_chest_the_nether.json` | 10 | Nether | 5 %, tier 3 : 4 = 7 : 3 | 15 %, 1–3 | 4 %, 0.25–1 |
+| `any_chest_the_end.json` | 10 | End | 5 %, tier 4 | 15 %, 1–3 | 5 %, 0.5–1 |
+| `any_chest_other_dimensions.json` | 0 | every other dimension (mods) | 5 %, tier 3 : 4 = 6 : 4 | 12 %, 1–3 | 4 %, 0.25–1 |
+
+Only one rule counts per chest, so a rule of your pack that replaces one of these for some chests needs its own `templates` if those chests should still give templates.
 
 ### Examples
 
@@ -284,10 +386,10 @@ Higher tiers in the chests of a big structure mod:
 { "priority": 600, "patterns": ["^dungeons_arise:"], "flasks": { "chance": 0.06, "tiers": { "3": 2, "4": 1 } }, "shards": { "chance": 0.15, "min": 1, "max": 3 } }
 ```
 
-The reward chest a boss places:
+The reward chest a boss places (see also "Bosses that place a chest"):
 
 ```json
-{ "priority": 600, "tables": ["somemod:chests/boss_reward"], "flasks": { "chance": 0.35, "tiers": { "4": 1 } } }
+{ "priority": 600, "tables": ["somemod:chests/boss_reward"], "flasks": { "chance": 0.35, "tiers": { "4": 1 } }, "templates": { "chance": 0.5, "roll_min": 0.5, "roll_max": 1 } }
 ```
 
 No flasks in one mod's chests:
@@ -424,7 +526,7 @@ Players can switch the affixes off in flask names (client config `tooltip.affixe
 
 ### Loot function `flaskborne:random_affix_template`
 
-Turns the item into a template with an affix drawn by weight and a roll drawn evenly between `roll_min` and `roll_max` (the random numbers of the loot context, so Lootr rolls per player). No drawable affix: nothing drops.
+Turns the item into a template with an affix drawn by weight and a roll drawn evenly between `roll_min` and `roll_max` (the random numbers of the loot context, so Lootr rolls per player). No drawable affix: nothing drops. Chest loot rules and mob drop rules have the same roll built in (`templates`); the function is for your own loot tables and scripts.
 
 ```json
 {

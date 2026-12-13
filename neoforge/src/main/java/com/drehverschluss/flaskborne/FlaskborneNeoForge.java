@@ -9,6 +9,7 @@ import com.drehverschluss.flaskborne.event.FlaskAffixEvents;
 import com.drehverschluss.flaskborne.event.FlaskChargeEvents;
 import com.drehverschluss.flaskborne.event.FlaskDrinkEvents;
 import com.drehverschluss.flaskborne.event.FlaskServerEvents;
+import com.drehverschluss.flaskborne.event.MobDropEvents;
 import com.drehverschluss.flaskborne.network.FlaskNetwork;
 import com.drehverschluss.flaskborne.platform.Services;
 import com.drehverschluss.flaskborne.registry.FlaskborneRegistries;
@@ -31,6 +32,7 @@ public class FlaskborneNeoForge {
         FlaskDrinkEvents.register();
         FlaskAffixEvents.register();
         FlaskChargeEvents.register();
+        MobDropEvents.register();
         FlaskborneCommand.register();
         if (Services.PLATFORM.isModLoaded("raritycore")) {
             // optional: RarityCore's tier follows the item rarity of the flasks (reflection only, no compile dependency)
