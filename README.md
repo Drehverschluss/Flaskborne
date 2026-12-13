@@ -110,12 +110,12 @@ Optional mods are only touched from Flaskborne's own compat classes, which are l
 | RarityCore | `1211.14.9` | RarityCore tiers 1 to 4 for the flask tiers |
 | Statscope | `0.1.2` (tested) | Statscope's tooltip layout for flasks |
 | Lootr | `1.21.1-1.11.38.127` (tested) | works as it is: every player gets their own roll |
-| Apotheosis | `8.9.0` | invaders and elites give boss and miniboss charges and drop flasks and templates |
-| Brutal Bosses | `8.7` | its bosses give boss charges and drop flasks and templates |
+| Apotheosis | `8.9.0` (tested) | invaders and elites give boss and miniboss charges and drop flasks and templates |
+| Brutal Bosses | `8.7` (tested) | its bosses give boss charges and drop flasks and templates |
 | Renegades | `0.1.0` (tested) | the ten renegade classes drop flasks and templates |
 | Gearscope | `0.5.1` (tested) | works as it is: shows the attribute bonuses of a suffix while its window runs |
 
-Versions in the `mods.toml` (Curios, RunelessRPG, JEI, RarityCore, Apotheosis, Brutal Bosses) are checked by NeoForge; the others are the versions I tested with.
+Versions in the `mods.toml` (Curios, RunelessRPG, JEI, RarityCore) are checked by NeoForge; the others are the versions I tested with. Apotheosis and Brutal Bosses are on purpose not in the `mods.toml`, so an older version never stops the game: Flaskborne only reads the data Apotheosis saves on its invaders and elites, and if it cannot find the boss check of Brutal Bosses, it writes one warning to the log and treats those bosses as normal mobs.
 
 ## What it does
 

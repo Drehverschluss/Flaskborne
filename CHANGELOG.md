@@ -19,7 +19,6 @@
 - **API:** `FlaskborneApi.grantCharges(player, amount, capped)` gives charges to a player's equipped flasks by the rules of a kill, for other mods and pack scripts (KubeJS example in `docs/API.md`). `FlaskView` has the duration, the instant share, the affixes and the effect window, with helpers for the later end of recovery and window (`timerRemainingShare()` and others).
 - **JEI:** one entry per affix template, one smithing example per affix, breaking down a template and an info page about where templates come from.
 - Admin commands `/flaskborne affix set|clear` and `/flaskborne template`.
-- Apotheosis and Brutal Bosses are listed as optional dependencies with the lowest tested version.
 
 ### Changed
 
