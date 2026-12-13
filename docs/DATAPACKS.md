@@ -404,9 +404,9 @@ Lootr (one inventory per player) works as it is: every player's inventory is rol
 
 ## Affixes
 
-*Version 0.2.0 (in development).* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
+*New in 0.2.0.* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
 
-> In this version the prefixes (recovery and charges) and the suffixes (effect window) work, and the smithing table puts a template's affix onto a flask ([recipes](#affixes-in-the-smithing-table-flaskborneflask_affix)). Where templates drop comes in the next step of 0.2.0.
+Templates come from structure chests (result `templates` of the [chest loot rules](#chest-loot)), from bosses and other mobs ([mob drops](#mob-drops)) and from the loot function [`flaskborne:random_affix_template`](#loot-function-flaskbornerandom_affix_template); the smithing table puts a template's affix onto a flask ([recipe](#affixes-in-the-smithing-table-flaskborneflask_affix)).
 
 ### An affix
 

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.2.0 - Flask affixes
+
+### Added
+
+- **Affixes on flasks:** a flask can carry one prefix and one suffix. 17 affixes ship with the mod: 8 prefixes change the recovery and the charges, 9 suffixes work for a short effect window after each sip. All prefixes are gold, all suffixes turquoise.
+- **Prefixes:** Generous (more amount, adds up with quality), Quickened (the same amount in less time), Sparkling (a part of the sip at once, less amount), Bulging (more maximum charges), Thrifty (fewer charges per sip), Ravenous (more charges from kills and boss hits), Welling (charges on its own while equipped) and Desperate (the whole sip at once below 35 % life, less amount; the rarest affix).
+- **Suffixes:** Clean Blood, Bloom, Unbinding and Clear Sight remove poison, wither, slowing effects or blinding effects at the sip and keep them away during the window; Rain puts out fire; Stone Skin lowers the damage you take; Wind, Bulwark and Anvil raise movement speed, armor and knockback resistance during the window.
+- **The effect window** lasts as long as the part over time of the sip (shorter with Quickened). An instant sip (a vial, or Desperate) opens it for `affixes.instantWindowTicks` of the server config (default 100 ticks = 5 seconds). A new sip with the same suffix extends the window and keeps the higher value; different suffixes run side by side. Attribute bonuses are temporary and never saved.
+- **Flask Templates:** smithing templates with one affix. They can't be crafted, only found; the value is rolled when the template is found and stands on it with its range. In the smithing table, template + flask + Tempered Bead puts the affix on the flask. A new template replaces the affix in the same slot; the other affix, the quality and the charges stay (charges are cut to a lower maximum, never filled up). There is no rerolling. A template alone in the crafting grid breaks down into 2 Flask Shards.
+- **Where templates come from:** structure chests (6 to 12 % in vanilla structures, 3 to 5 % in other chests, better places roll higher), bosses (30, 40 and 50 % for the tier 2, 3 and 4 bosses), and with Apotheosis, Brutal Bosses or Renegades installed, their invaders, elites, bosses and renegades, which drop flasks too.
+- **Names and tooltips:** a flask shows its affixes in its name ("Generous Gilded Life Flask of Clean Blood"), the tooltip shows what each affix does in its color, and holding Ctrl adds slot, name and range of each affix. Client settings `tooltip.affixesInName`, `tooltip.prefixColor` and `tooltip.suffixColor`, with a live preview in the settings screen.
+- **HUD:** the remaining time bar of a slot shows the later end of the recovery and the effect window, so a vial with a suffix shows a bar too.
+- **Mob drop rules** in `data/<namespace>/flaskborne/mob_drops/`: flasks, shards and templates from chosen mobs, rolled once per death and only for kills by a player (never fake players). Rules pick mobs by entity ids and tags, required tags, excluded types and markers (`apotheosis:invader`, `apotheosis:elite`, `brutalbosses:boss`).
+- **Charges per mob type:** data map `flaskborne:kill_charges` for single entity types or tags, with `remove` and `replace` like every NeoForge data map.
+- **Bosses without a type of their own:** Apotheosis invaders and Brutal Bosses count as bosses for the charges (kills and hits), Apotheosis elites as minibosses, without a dependency on those mods. A marked boss always gives boss charges, also when its mob type is in the data map. Server option `charges.markers` switches this off.
+- **Everything about affixes is data:** affix files in `data/<namespace>/flaskborne/affix/`, built from 12 affix types, so a pack can change, switch off (`weight: 0`), remove or add affixes without code, for example a spell power bonus on mana flasks; own `color` and `model` per affix. Effect tags `flaskborne:cleanse/*` decide which effects the cleansing suffixes remove. Loot function `flaskborne:random_affix_template` for loot tables and pack scripts. Recipe types `flaskborne:flask_affix` and `flaskborne:template_salvage` with the material and the number of shards in the recipe files. Chest loot rules have the new result `templates`. A mistake in an affix file gives one warning line in the log; the other files still load. All of it is described in `docs/DATAPACKS.md`.
+- **API:** `FlaskborneApi.grantCharges(player, amount, capped)` gives charges to a player's equipped flasks by the rules of a kill, for other mods and pack scripts (KubeJS example in `docs/API.md`). `FlaskView` has the duration, the instant share, the affixes and the effect window, with helpers for the later end of recovery and window (`timerRemainingShare()` and others).
+- **JEI:** one entry per affix template, one smithing example per affix, breaking down a template and an info page about where templates come from.
+- Admin commands `/flaskborne affix set|clear` and `/flaskborne template`.
+- Apotheosis and Brutal Bosses are listed as optional dependencies with the lowest tested version.
+
+### Changed
+
+- Boss drops moved from loot modifiers to the mob drop rule file `data/flaskborne/flaskborne/mob_drops/bosses.json`. The tags `flaskborne:drops/tier_2..4` still pick the bosses, with the same flask chances as before.
+- Shorter JEI info pages for flasks and templates.
+- Unknown keys inside `flasks`, `shards` and `templates` of a chest loot or mob drop rule now get a warning line too.
+
+### Fixed
+
+- Boss drops are rolled exactly once per death. Before, mods that roll more loot tables with the boss as the looted entity (for example Loot Integrations) could make a boss drop flasks several times.
+
+### Migration
+
+- **Worlds from 0.1.0 load without changes.** Flasks, slots, charges and quality stay as they are, and a flask without affixes works exactly as before.
+- **Pack makers, boss drops:** the loot modifiers `flaskborne:boss_drops_tier_2..4` and the tables `flaskborne:boss_drops/tier_2..4` are gone. If your pack replaced them, move your chances to a mob drop rule (replace `data/flaskborne/flaskborne/mob_drops/bosses.json`); the old files are no longer used. If your pack lists `flaskborne:boss_drops_tier_N` in its own `global_loot_modifiers.json`, take those entries out, otherwise bosses can drop twice. Tag files for `flaskborne:drops/tier_N` keep working.
+- **Pack makers, chest loot:** a chest loot rule of your pack replaces the mod's rule for its chests. Add `templates` to your rules if those chests should give templates.
+- **Pack makers, Apotheosis, Brutal Bosses and Renegades:** with these mods installed, their mobs now drop flasks and templates from the mod's own rule files. If your pack already does this with scripts, switch the files off with `{"rules": []}` (ids `flaskborne:apotheosis`, `flaskborne:brutalbosses`, `flaskborne:renegades`).
+
 ## 0.1.0 - First release
 
 - Life and mana flasks that are never used up: every flask has charges, one sip costs a part of them, and the charges come back as you kill monsters.

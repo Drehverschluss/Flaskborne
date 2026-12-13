@@ -36,7 +36,7 @@ On a client the slot data is about the local player, and a client only knows the
 
 ## How to use it in a HUD mod
 
-1. **Check the version.** The API is new in Flaskborne 0.1.0. Only use it if Flaskborne is installed in that version or newer, for example with a helper like Hudscope's `IPlatformHelper.isModAtLeast("flaskborne", "0.1.0")`.
+1. **Check the version.** The API is new in Flaskborne 0.1.0; the affix and window fields of `FlaskView`, `FlaskAffixView` and `grantCharges` are new in 0.2.0. Only use it if Flaskborne is installed in the version you need or newer, for example with a helper like Hudscope's `IPlatformHelper.isModAtLeast("flaskborne", "0.2.0")`.
 2. **Keep all Flaskborne types in one class** of your mod that is only loaded when Flaskborne is there. Catch `RuntimeException` and `LinkageError` around the calls, switch your integration off after the first error and fall back to Flaskborne's own display.
 3. **Take over the display** when your HUD shows the flasks, and compare once per tick, not only once at start: another mod may have set its own id in the meantime.
 
