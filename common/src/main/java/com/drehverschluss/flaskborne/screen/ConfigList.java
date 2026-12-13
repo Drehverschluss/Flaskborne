@@ -59,6 +59,8 @@ final class ConfigList extends ContainerObjectSelectionList<ConfigList.Row> {
             case ConfigKey.Bool k -> addEntry(new Setting(k, name, CycleButton.onOffBuilder(FlaskborneClientConfig.get(k)).displayOnlyValue()
                     .create(0, 0, WIDGET_WIDTH, WIDGET_HEIGHT, name, (button, value) -> set(k, value))));
             case ConfigKey.Choice<?> k -> addEntry(new Setting(k, name, choice(k, name)));
+            case ConfigKey.Color k -> addEntry(new Setting(k, name, new ColorField(WIDGET_WIDTH, WIDGET_HEIGHT,
+                    FlaskborneClientConfig.get(k), value -> set(k, value))));
             case ConfigKey.Int k -> addEntry(new Setting(k, name, new NumberSlider(WIDGET_WIDTH, WIDGET_HEIGHT, k.sliderMin(), k.sliderMax(),
                     FlaskborneClientConfig.get(k), value -> set(k, value))));
             default -> addEntry(new Setting(key, name, null));

@@ -1,6 +1,5 @@
 {
   "slot": "suffix",
   "type": "flaskborne:extinguish",
-  "weight": 100,
-  "color": "#7FB4E6"
+  "weight": 100
 }

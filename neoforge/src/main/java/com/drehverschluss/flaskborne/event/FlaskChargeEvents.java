@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Events of the charges (server only); the rules are in {@link FlaskCharging} (common):
@@ -16,9 +17,10 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  *   <li>{@code LivingDeathEvent}, lowest priority and not when cancelled: a death another mod prevents (totem-like
  *       effects that cancel the event) gives nothing;</li>
  *   <li>{@code LivingDamageEvent.Post}: hits on bosses, after all reductions ({@code getNewDamage()});</li>
+ *   <li>{@code PlayerTickEvent.Post}: charges by themselves (P7, every 20 ticks);</li>
  *   <li>{@code PlayerRespawnEvent}: full flasks (in {@code PlayerEvent.Clone} the new slot is still empty, phase 1
  *       report 2.4); not when leaving the End ({@code isEndConquered});</li>
- *   <li>logout and server stop: the cap window and the boss cooldown are forgotten.</li>
+ *   <li>logout and server stop: the cap window, the boss cooldown and the P7 fractions are forgotten.</li>
  * </ul>
  * Every listener catches its own errors, so a problem with one victim never breaks the death or damage of others.
  */
@@ -44,6 +46,16 @@ public final class FlaskChargeEvents {
                 FlaskCharging.onDamage(e.getEntity(), e.getSource(), e.getNewDamage());
             } catch (RuntimeException ex) {
                 Constants.LOG.error("Flask charges for a hit on {} failed", e.getEntity(), ex);
+            }
+        });
+        // P7 (charge_regen): counts every 20 ticks
+        NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, e -> {
+            if (e.getEntity() instanceof ServerPlayer player) {
+                try {
+                    FlaskCharging.onPlayerTick(player);
+                } catch (RuntimeException ex) {
+                    Constants.LOG.error("Flask charges over time for {} failed", player.getGameProfile().getName(), ex);
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> {

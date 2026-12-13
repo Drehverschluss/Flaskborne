@@ -5,6 +5,5 @@
   "min": 6,
   "max": 12,
   "step": 1,
-  "weight": 60,
-  "color": "#BCAE98"
+  "weight": 60
 }

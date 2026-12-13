@@ -3,6 +3,5 @@
   "type": "flaskborne:cleanse",
   "cleanse": "#flaskborne:cleanse/slowing",
   "immune": true,
-  "weight": 100,
-  "color": "#C9A6FF"
+  "weight": 100
 }

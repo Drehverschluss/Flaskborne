@@ -119,24 +119,7 @@ public final class Flasks {
         return Mth.clamp(stack.getOrDefault(FlaskComponents.QUALITY, 0), 0, MAX_QUALITY);
     }
 
-    /** Effective highest number of charges: max_charges x (1 + quality / 100), rounded down. */
-    public static int maxCharges(FlaskDefinition def, int quality) {
-        return (int) ((long) def.maxCharges() * (100 + quality) / 100);
-    }
-
-    /**
-     * Effective amount of one sip: {@code (amount + amount_percent x maximum) x (1 + quality / 100)}. A maximum that is
-     * NaN or not above 0 adds nothing (only the fixed part then).
-     */
-    public static double amount(FlaskDefinition def, int quality, double maximum) {
-        double share = def.amountPercent() > 0 && maximum > 0 ? def.amountPercent() * maximum : 0;
-        return (def.amount() + share) * qualityFactor(quality);
-    }
-
-    /** {@code 1 + quality / 100}. */
-    public static double qualityFactor(int quality) {
-        return 1 + quality / 100.0;
-    }
+    // Highest number of charges, charges per sip, amount, duration: FlaskStats (quality and affixes, concept 9.5).
 
     /**
      * The maximum the share of this definition refers to, for this player now: 0 if the definition has no share, NaN if
@@ -150,24 +133,43 @@ public final class Flasks {
         return effect == null ? Double.NaN : effect.maximum().of(player);
     }
 
-    /** Current charges, between 0 and the effective highest number; missing component = full. */
-    public static int charges(ItemStack stack, FlaskDefinition def) {
-        int max = maxCharges(def, quality(stack));
+    /**
+     * Current charges, between 0 and the highest number of {@code stats} (quality and affixes, {@link FlaskStats}); missing
+     * component = full. 0 for a flask that is not valid.
+     */
+    public static int charges(ItemStack stack, FlaskStats stats) {
+        int max = stats.maxCharges();
         return Mth.clamp(stack.getOrDefault(FlaskComponents.CHARGES, max), 0, max);
     }
 
     /**
-     * Sets the charges on this stack (kept between 0 and the effective highest number). Does nothing for an unknown
-     * or invalid flask. Returns the new charges or -1 if nothing was changed.
+     * Sets the charges on this stack (kept between 0 and the highest number with quality and affixes). Does nothing for an
+     * unknown or invalid flask. Returns the new charges or -1 if nothing was changed.
      */
     public static int setCharges(@Nullable HolderLookup.Provider registries, ItemStack stack, int value) {
-        FlaskDefinition def = validDefinition(registries, stack);
-        if (def == null) {
+        FlaskStats stats = FlaskStats.of(registries, stack);
+        if (!stats.valid()) {
             return -1;
         }
-        int charges = Mth.clamp(value, 0, maxCharges(def, quality(stack)));
+        int charges = Mth.clamp(value, 0, stats.maxCharges());
         stack.set(FlaskComponents.CHARGES, charges);
         return charges;
+    }
+
+    /**
+     * Changes the affixes of a flask (or anything else that changes its highest number of charges) and keeps its charges:
+     * they stay as they were, only clamped to the new highest number, never filled up (concept 9.3 P4; also a flask
+     * without a charges component, which counts as full, keeps the number it had). Used by {@code /flaskborne affix} and
+     * later by the smithing recipe (phase 12). For an invalid flask only {@code change} runs.
+     *
+     * @return the charges afterwards, -1 for an invalid flask
+     */
+    public static int changeKeepingCharges(@Nullable HolderLookup.Provider registries, ItemStack stack,
+                                           java.util.function.Consumer<ItemStack> change) {
+        FlaskStats before = FlaskStats.of(registries, stack);
+        int charges = before.valid() ? charges(stack, before) : -1;
+        change.accept(stack);
+        return charges < 0 ? -1 : setCharges(registries, stack, charges);
     }
 
     /** Fills a valid flask. Returns the new charges or -1 for an unknown flask. */

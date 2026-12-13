@@ -4,6 +4,5 @@
   "min": 10,
   "max": 20,
   "step": 1,
-  "weight": 60,
-  "color": "#5A9CF0"
+  "weight": 60
 }

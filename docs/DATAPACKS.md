@@ -140,7 +140,38 @@ Equipped flasks get charges when their wearer kills something. Entity type tags 
 | `flaskborne:grants_charges` | empty | counts as a monster although it is none (`perKill`) |
 | `flaskborne:animals` | empty | counts as an animal although it is no `Animal` (for animals of mods) (`perAnimalKill`) |
 
-The order: `no_charges`, boss, miniboss, monster (`Enemy`, category `monster` or `grants_charges`), animal. Animals are every vanilla `Animal` (pig, cow, sheep, chicken, horse, fox, bee, goat, axolotl ...) and the tag `flaskborne:animals`, but never one with an owner (tamed wolves, cats, parrots, horses). An animal that is also a monster (hoglin) counts as a monster. Villagers, fish, squids and bats are no animals. `charges.perAnimalKill` (default 1, 0 = animals give nothing) counts into the cap `charges.maxPerSecondFromKills` like monsters.
+The order: `no_charges`, the data map `flaskborne:kill_charges` (below), boss tag, miniboss tag, markers (below), monster (`Enemy`, category `monster` or `grants_charges`), animal. Animals are every vanilla `Animal` (pig, cow, sheep, chicken, horse, fox, bee, goat, axolotl ...) and the tag `flaskborne:animals`, but never one with an owner (tamed wolves, cats, parrots, horses). An animal that is also a monster (hoglin) counts as a monster. Villagers, fish, squids and bats are no animals. `charges.perAnimalKill` (default 1, 0 = animals give nothing) counts into the cap `charges.maxPerSecondFromKills` like monsters.
+
+### Charges per mob type: data map `flaskborne:kill_charges`
+
+*New in 0.2.0.* A data map on entity types sets the charges of a kill for single types or tags, instead of `perKill`, `perMinibossKill` or `perBossKill`. The file is always `data/flaskborne/data_maps/entity_type/kill_charges.json` (the path is the id of the data map), in as many data packs as you like:
+
+```json
+{
+  "values": {
+    "renegades:warrior": { "charges": 10 },
+    "#minecraft:skeletons": { "charges": 3 }
+  }
+}
+```
+
+- `charges`: 0 to 10000 per kill; 0 = this type gives nothing.
+- It works like every NeoForge data map: files of several packs add up, a pack higher in the list wins for the same type, `"remove": ["minecraft:husk"]` takes entries of lower packs out, `"replace": true` drops everything of the lower packs. KubeJS loads `kubejs/data/` as a data pack, so the same file works there.
+- The data map comes right after `flaskborne:no_charges`: a type in `no_charges` still gives nothing, a type in the data map gives its value even if it is in the boss or miniboss tag (or is a marked boss, below) or no monster at all (a villager with an entry gives its value).
+- Whether the cap per second applies still depends on what the mob is: a boss or miniboss (by tag or marker) is never capped, everything else counts into `charges.maxPerSecondFromKills`. Boss hits stay at `perBossHit`.
+- Server only; the mod ships no file of its own. Example for Renegades (10 charges per kill instead of the 15 of a miniboss): the ten classes `renegades:warrior`, `rogue`, `paladin`, `archer`, `wizard`, `priest`, `elemental_wizard`, `berserker`, `bard` and `forcemaster` with `{ "charges": 10 }`; take them out of `flaskborne:minibosses` if you put them there before.
+
+### Markers: bosses without a type of their own
+
+*New in 0.2.0.* Some mods turn normal mobs into bosses, so no entity tag can find them. Flaskborne recognises them by their mark, only if the mod is installed and without depending on it:
+
+| Mod | Mob | Counts as |
+|---|---|---|
+| Apotheosis | invaders (`apoth.boss` in the mob's data, e.g. from `/apoth spawn_boss`) | boss: `perBossKill`, and `perBossHit` for hits with the boss cooldown |
+| Apotheosis | elites (`apoth.miniboss`) | miniboss: `perMinibossKill` |
+| Brutal Bosses | every Brutal Boss | boss: `perBossKill` and `perBossHit` |
+
+Markers come after the tags (a marked mob whose type is in `flaskborne:bosses` is a boss anyway) and after the data map (a marked skeleton gets the data map value of skeletons, if there is one). `charges.markers` in `config/flaskborne/server.json` (default `true`, `/flaskborne reload`) switches them off: those mobs then count like the mob they are. If Brutal Bosses changes its code, the log shows one WARN line and its bosses count as normal mobs.
 
 ## Chest loot
 
@@ -228,7 +259,7 @@ Lootr (one inventory per player) works as it is: every player's inventory is rol
 
 *Version 0.2.0 (in development).* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
 
-> In this version affixes are shown everywhere (name, tooltip, JEI, Statscope) but do not work yet. Their effects, the smithing recipe and where templates drop come in the next steps of 0.2.0.
+> In this version the prefixes work (recovery and charges). The suffixes, the smithing recipe and where templates drop come in the next steps of 0.2.0.
 
 ### An affix
 
@@ -241,8 +272,7 @@ One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
   "min": 10,
   "max": 20,
   "step": 1,
-  "weight": 100,
-  "color": "#E8B04A"
+  "weight": 100
 }
 ```
 
@@ -252,8 +282,7 @@ One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
   "type": "flaskborne:cleanse",
   "cleanse": "#flaskborne:cleanse/poison",
   "immune": true,
-  "weight": 100,
-  "color": "#6FCF57"
+  "weight": 100
 }
 ```
 
@@ -263,24 +292,24 @@ One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
 | `type` | one of the types below |
 | `min`, `max`, `step` | only for types with a value, then required: the range of the value and the step it is rounded to (`step` above 0, `max` at least `min`). Leave them out for types without a value |
 | `weight` | required: how often the affix is drawn compared to the others (0 or more). **0 = never drawn**; templates and flasks that already have it keep it and it keeps working |
-| `applies_to` | optional: `effects` (list of effect kinds, default all), `variants` (`overtime`, `instant`, default both), `min_tier` (default 1). The smithing table only accepts a template on a flask it fits |
-| `color` | required: `#RRGGBB`, the color of the affix's tooltip lines and of the template |
-| `model` | optional: an own template model, `<ns>:item/affix_template/<name>` (the file must be in `assets/<ns>/models/item/affix_template/`). Without it the template uses the prefix or suffix model of the mod; layer 1 of that model is tinted with `color`, a model without a tinted layer keeps its own colors |
+| `applies_to` | optional: `effects` (list of effect kinds, default all), `variants` (`overtime`, `instant`, default both), `min_tier` (default 1). The smithing table only accepts a template on a flask it fits. An affix that does not fit a flask it is already on (for example after a pack changed the definition) does nothing there; the tooltip shows "… does not work on this flask: …" in red |
+| `color` | optional: `#RRGGBB`, an own color for the affix's tooltip lines and its template. Without it all prefixes have one color and all suffixes another (gold `#E8B04A` and turquoise `#48D1C4` by default); every player can change these two in `config/flaskborne/client.json` (`tooltip.prefixColor`, `tooltip.suffixColor`) or the settings screen. A `color` in the file wins over the player's choice, so use it only where an affix needs its own color |
+| `model` | optional: an own template model, `<ns>:item/affix_template/<name>` (the file must be in `assets/<ns>/models/item/affix_template/`). Without it the template uses the prefix or suffix model of the mod; layer 1 of that model is tinted with the affix's color, a model without a tinted layer keeps its own colors |
 
 **Values are written the way a player reads them:** percent as `10` to `20`, not `0.1` to `0.2`. The value of a template is `min + roll × (max − min)`, rounded to `step`; the roll (0 to 1) is stored on the template and goes with the affix onto the flask. If a pack changes the range later, existing templates and flasks follow it (a good roll stays good).
 
 ### Types
 
-| Type | Slot | Value (in the file) | Parameters | What it will do |
+| Type | Slot | Value (in the file) | Parameters | What it does |
 |---|---|---|---|---|
-| `flaskborne:amount` | prefix | percent more amount | – | more recovered per sip |
-| `flaskborne:recovery_rate` | prefix | percent faster | – | the same amount in a shorter time |
-| `flaskborne:instant_share` | prefix | percent instant | `amount_penalty` (percent less amount, 0–100) | part of the recovery at once |
-| `flaskborne:max_charges` | prefix | more maximum charges | – | |
-| `flaskborne:charges_per_use` | prefix | percent fewer charges per sip | – | |
-| `flaskborne:charge_gain` | prefix | percent more charges from kills | – | |
-| `flaskborne:charge_regen` | prefix | charges per minute | – | charges on its own while equipped |
-| `flaskborne:low_life_instant` | prefix | – | `threshold` (share of max life, above 0 and below 1, e.g. `0.35`), `amount_penalty` (percent) | the whole sip at once below the threshold |
+| `flaskborne:amount` | prefix | percent more amount | – | more recovered per sip; adds to the quality: amount × (1 + (quality + value) / 100) |
+| `flaskborne:recovery_rate` | prefix | percent faster | – | the same amount in a shorter time: duration = duration / (1 + value / 100), whole ticks, at least `recovery.stepTicks` |
+| `flaskborne:instant_share` | prefix | percent instant | `amount_penalty` (percent less amount, 0–100) | part of the recovery at once: instant share = the higher of the definition's and the value; the whole amount × (1 − penalty / 100) |
+| `flaskborne:max_charges` | prefix | more maximum charges | – | (max_charges + value) × (1 + quality / 100), rounded down. Changing or removing it keeps the charges, cut to the new maximum |
+| `flaskborne:charges_per_use` | prefix | percent fewer charges per sip | – | charges per sip × (1 − value / 100), rounded, at least 1 (10 → 9 at 10 %, 10 → 8 at 25 %) |
+| `flaskborne:charge_gain` | prefix | percent more charges from kills | – | charges from kills and boss hits × (1 + value / 100) for this flask, a fraction as a chance for one more; after the cap per second, not for charges from the API |
+| `flaskborne:charge_regen` | prefix | charges per minute | – | charges on its own while equipped and working (not when full) |
+| `flaskborne:low_life_instant` | prefix | – | `threshold` (share of max life, above 0 and below 1, e.g. `0.35`), `amount_penalty` (percent) | if life / max life is below the threshold at the moment of the sip, the whole sip comes at once, × (1 − penalty / 100) |
 | `flaskborne:cleanse` | suffix | – | `cleanse` (mob effect tag, `#ns:path`), `immune` (default `true`) | removes the effects of the tag; with `immune` no new ones during the window |
 | `flaskborne:extinguish` | suffix | – | – | puts out fire, no burning during the window |
 | `flaskborne:attribute` | suffix | the bonus | `attribute` (attribute id), `operation` (`add_value`, `add_multiplied_base`, `add_multiplied_total`), `scale` (default `0.01`) | an attribute bonus during the window: modifier amount = value × `scale` (so `10` is +10 % or +0.1). For a flat amount (+2 armor) use `"scale": 1` |
@@ -374,9 +403,9 @@ With Statscope installed, flasks get Statscope's tooltip layout. Flaskborne ship
 | `flaskborne_tier` | "Tier 1" | `type`, joined into the type line |
 | `flaskborne_effect` | "Restores 25% of max Life (5) over 5 s" | `effects` |
 | `flaskborne_charges` | "Charges: 30 / 30 (10 per use)" | `effects`, right below |
-| `flaskborne_affix_effect` | the effect of an affix ("+14% amount recovered"), in the affix color | `effects`, after the charges |
+| `flaskborne_affix_effect` | the effect of an affix ("+14% amount recovered"), in the affix color (prefixes gold, suffixes turquoise, unless a player or an affix file sets another) | `effects`, after the charges |
 | `flaskborne_affix_detail` | with Ctrl: "Prefix: Generous (10–20)" | `effects`, below its affix |
-| `flaskborne_affix_problem` | "Unknown affix: …" / "Invalid affix: …" (red) | `effects` |
+| `flaskborne_affix_problem` | "Unknown affix: …" / "Invalid affix: …" / "… does not work on this flask: …" (red) | `effects` |
 | `flaskborne_quality` | "Quality: +12%" | `effects` |
 | `flaskborne_invalid` | "Unknown flask definition: …" (red) | `effects`, first |
 | `flaskborne_definition_id` | "Definition: …" (definitions without a name) | `footer` |

@@ -6,6 +6,7 @@ import com.drehverschluss.flaskborne.flask.EquippedFlasks;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.FlaskEffect;
 import com.drehverschluss.flaskborne.flask.FlaskEffects;
+import com.drehverschluss.flaskborne.flask.FlaskStats;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.platform.Services;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -19,7 +20,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A sip from a flask slot (server side, concept 3.2): check the slot, take the charges, give the instant share at once
- * and the rest over the duration, sound and particles. Drinking at full life or mana is allowed (concept 3.2): the
+ * and the rest over the duration, sound and particles. Every number comes from {@link FlaskStats} (quality and prefixes,
+ * concept 9.3), read at the moment of the sip. Drinking at full life or mana is allowed (concept 3.2): the
  * charges are used and the effect runs anyway. With {@code flasks.onePerEffect} on, a flask whose effect a lower slot
  * already has counts as invalid ({@link EquippedFlasks#blockedByLowerSlot}).
  */
@@ -46,29 +48,40 @@ public final class FlaskDrinking {
         if (stack.isEmpty()) {
             return DrinkResult.EMPTY_SLOT;
         }
-        FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
+        FlaskStats stats = Flasks.isFlask(stack) ? FlaskStats.of(player.registryAccess(), stack) : null;
+        FlaskDefinition def = stats == null ? null : stats.definition();
         FlaskEffect effect = def == null ? null : FlaskEffects.get(def.effect());
         if (def == null || effect == null || !effect.available() || EquippedFlasks.blockedByLowerSlot(player, slot, def)) {
             return DrinkResult.INVALID_FLASK;
         }
-        int charges = Flasks.charges(stack, def);
-        if (charges < def.chargesPerUse()) {
+        int charges = Flasks.charges(stack, stats);
+        if (charges < stats.chargesPerUse()) {
             return DrinkResult.NOT_ENOUGH_CHARGES;
         }
+        // P8 looks at life before anything of this sip is given
+        boolean lowLife = stats.lowLifeInstant(player);
         // charges on the stack in the slot itself (stack.set), the slot mod syncs it
-        Flasks.setCharges(player.registryAccess(), stack, charges - def.chargesPerUse());
+        Flasks.setCharges(player.registryAccess(), stack, charges - stats.chargesPerUse());
 
-        // the maximum at the moment of the sip; the amount stays fixed after that
+        // the maximum and the affixes at the moment of the sip; the amount stays fixed after that (concept 9.5)
         double maximum = Flasks.maximum(def, player);
-        double amount = Flasks.amount(def, Flasks.quality(stack), maximum);
-        double instant = def.durationTicks() <= 0 ? amount : amount * def.instantShare();
+        double amount = stats.amount(maximum);
+        double instant;
+        if (lowLife) {
+            // P8: the whole sip at once, with less amount
+            amount *= stats.lowLifeFactor();
+            instant = amount;
+        } else {
+            instant = stats.durationTicks() <= 0 ? amount : amount * stats.instantShare();
+        }
         double overTime = amount - instant;
-        Constants.LOG.debug("{} drinks slot {}: {} {} ({} + {} x max {}, quality {})", name, slot + 1, amount, effect.id(),
-                def.amount(), def.amountPercent(), maximum, Flasks.quality(stack));
+        Constants.LOG.debug("{} drinks slot {}: {} {} ({} + {} x max {}, factor {}, instant {}, {} ticks{})", name, slot + 1,
+                amount, effect.id(), def.amount(), def.amountPercent(), maximum, stats.amountFactor(), instant,
+                stats.durationTicks(), lowLife ? ", low life" : "");
         effect.apply(player, instant);
-        if (overTime > 0 && def.durationTicks() > 0) {
+        if (overTime > 0 && stats.durationTicks() > 0) {
             ResourceKey<FlaskDefinition> key = Flasks.key(stack);
-            recoveries.add(player, effect, overTime, def.durationTicks(), slot, key);
+            recoveries.add(player, effect, overTime, stats.durationTicks(), slot, key);
             RecoveryDisplay.onSip(player, recoveries, effect);
         }
         playEffects(player, effect);

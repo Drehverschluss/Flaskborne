@@ -195,6 +195,59 @@ public abstract class ConfigKey<T> {
         }
     }
 
+    /**
+     * An RGB color, written as {@code "#RRGGBB"} (read ignoring case; a value without "#" or with another length falls back
+     * to the default with a warning).
+     */
+    public static final class Color extends ConfigKey<Integer> {
+        public Color(String section, String name, int defaultValue, String... comment) {
+            super(section, name, defaultValue & 0xFFFFFF, comment);
+        }
+
+        /** The color of {@code "#RRGGBB"}, or null if the text is not such a color. */
+        public static Integer parse(String text) {
+            if (text == null || text.length() != 7 || text.charAt(0) != '#') {
+                return null;
+            }
+            for (int i = 1; i < 7; i++) {
+                if (Character.digit(text.charAt(i), 16) < 0) {
+                    return null;
+                }
+            }
+            return Integer.parseInt(text.substring(1), 16);
+        }
+
+        /** {@code "#RRGGBB"} in capital letters. */
+        public static String format(int rgb) {
+            return String.format(java.util.Locale.ROOT, "#%06X", rgb & 0xFFFFFF);
+        }
+
+        @Override
+        public String defaultAndRange() {
+            return "Default " + format(defaultValue()) + " (#RRGGBB).";
+        }
+
+        @Override
+        public JsonElement toJson(Integer value) {
+            return new JsonPrimitive(format(value));
+        }
+
+        @Override
+        public Checked<Integer> read(JsonElement element) {
+            JsonPrimitive p = primitive(element);
+            if (p == null || !p.isString()) {
+                return wrongType(element, "a color like \"#E8B04A\"");
+            }
+            Integer rgb = parse(p.getAsString());
+            return rgb != null ? Checked.ok(rgb) : wrongType(element, "a color like \"#E8B04A\"");
+        }
+
+        @Override
+        public String show(Integer value) {
+            return format(value);
+        }
+    }
+
     /** An enum value, written with the name of the constant (read ignoring case). From Hudscope. */
     public static final class Choice<E extends Enum<E>> extends ConfigKey<E> {
         private final List<E> allowed;

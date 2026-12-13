@@ -31,6 +31,10 @@ public final class FlaskborneServerConfig {
             "Kills of bosses and minibosses do not count and are never capped. 0 = no cap.");
     public static final ConfigKey.Bool FAKE_PLAYERS = new ConfigKey.Bool(CHARGES, "fakePlayers", false,
             "true: kills and hits of fake players (Create deployers, MineColonies citizens, mob farms) also give charges.");
+    public static final ConfigKey.Bool MARKERS = new ConfigKey.Bool(CHARGES, "markers", true,
+            "true: bosses of mods that have no entity type of their own count as bosses or minibosses for the charges:",
+            "Apotheosis invaders and Brutal Bosses as bosses (perBossKill, perBossHit), Apotheosis elites as minibosses",
+            "(only if those mods are installed). false: they count like the mob they are (e.g. a normal skeleton).");
 
     public static final String FLASKS = "flasks";
     public static final ConfigKey.Bool REFILL_ON_RESPAWN = new ConfigKey.Bool(FLASKS, "refillOnRespawn", true,
@@ -64,14 +68,15 @@ public final class FlaskborneServerConfig {
                     "Values that are not valid (wrong type, out of range) fall back to their default; the old file is kept as",
                     "server.json.bak. Missing keys are added with their default, unknown keys are removed.",
                     "Which monsters count, and which are bosses or minibosses, comes from entity type tags in data packs:",
-                    "flaskborne:grants_charges, flaskborne:no_charges, flaskborne:bosses, flaskborne:minibosses, flaskborne:animals."),
+                    "flaskborne:grants_charges, flaskborne:no_charges, flaskborne:bosses, flaskborne:minibosses, flaskborne:animals;",
+                    "the charges of single mob types from the data map flaskborne:kill_charges."),
             List.of(new ConfigSpec.Section(CHARGES, "How flasks get their charges back. Only equipped flasks get charges."),
                     new ConfigSpec.Section(FLASKS, "Flasks on death and respawn, and equipping."),
                     new ConfigSpec.Section(RECOVERY, "Effects over time (the part of a sip that is not instant)."),
                     new ConfigSpec.Section(DRINK, "Drinking."),
                     new ConfigSpec.Section(DISPLAY, "What other players and mods can see of a running flask.")),
             List.of(PER_KILL, PER_ANIMAL_KILL, PER_MINIBOSS_KILL, PER_BOSS_KILL, PER_BOSS_HIT, BOSS_HIT_COOLDOWN_TICKS,
-                    MAX_PER_SECOND_FROM_KILLS, FAKE_PLAYERS, REFILL_ON_RESPAWN, KEEP_ON_DEATH, ONE_PER_EFFECT,
+                    MAX_PER_SECOND_FROM_KILLS, FAKE_PLAYERS, MARKERS, REFILL_ON_RESPAWN, KEEP_ON_DEATH, ONE_PER_EFFECT,
                     STEP_TICKS, MAX_ENTRIES, PARTICLES, MOB_EFFECT));
 
     private static final JsonConfigFile FILE = new JsonConfigFile(SPEC);
@@ -113,6 +118,10 @@ public final class FlaskborneServerConfig {
 
     public static boolean fakePlayers() {
         return values.get(FAKE_PLAYERS);
+    }
+
+    public static boolean markers() {
+        return values.get(MARKERS);
     }
 
     public static boolean refillOnRespawn() {

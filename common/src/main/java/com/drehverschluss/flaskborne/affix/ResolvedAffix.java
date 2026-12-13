@@ -1,5 +1,6 @@
 package com.drehverschluss.flaskborne.affix;
 
+import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.Component;
@@ -36,9 +37,32 @@ public record ResolvedAffix(AffixSlot slot, ResourceKey<AffixDefinition> key, @N
         return definition == null || roll == null ? Double.NaN : definition.value(roll);
     }
 
-    /** RGB color of the affix, red if it is gone. */
+    /** RGB color of the affix (its own color or the one of its slot, {@link AffixColors}), red if it is gone. */
     public int color() {
-        return definition != null ? definition.color() : PROBLEM_COLOR;
+        return definition != null ? AffixColors.of(definition, slot) : PROBLEM_COLOR;
+    }
+
+    /**
+     * Why this affix does not fit the flask ({@code applies_to}, e.g. after a pack changed the definition), or null if it
+     * fits. Only for a valid affix.
+     */
+    @Nullable
+    public Component misfit(FlaskDefinition flask) {
+        return definition == null ? null : definition.misfit(flask);
+    }
+
+    /** Valid and fits this flask: only such an affix works (concept 9.5, phase 10). */
+    public boolean worksOn(FlaskDefinition flask) {
+        return valid() && definition.misfit(flask) == null;
+    }
+
+    /**
+     * Red line for an affix that does not fit the flask: "Does not work on this flask: Only for over-time flasks".
+     */
+    public MutableComponent misfitLine(FlaskDefinition flask) {
+        Component why = misfit(flask);
+        return Component.translatable("tooltip.flaskborne.affix.misfit", name(),
+                why == null ? Component.empty() : Component.literal(why.getString())).withStyle(ChatFormatting.RED);
     }
 
     /** The word in names ("Generous", "of Clean Blood"). */

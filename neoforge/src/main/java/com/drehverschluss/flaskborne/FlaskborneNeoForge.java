@@ -1,6 +1,8 @@
 package com.drehverschluss.flaskborne;
 
 import com.drehverschluss.flaskborne.command.FlaskborneCommand;
+import com.drehverschluss.flaskborne.compat.apotheosis.ApotheosisMarker;
+import com.drehverschluss.flaskborne.compat.brutalbosses.BrutalBossesMarker;
 import com.drehverschluss.flaskborne.compat.raritycore.RarityCoreCompat;
 import com.drehverschluss.flaskborne.curios.FlaskCurio;
 import com.drehverschluss.flaskborne.event.FlaskChargeEvents;
@@ -31,6 +33,13 @@ public class FlaskborneNeoForge {
         if (Services.PLATFORM.isModLoaded("raritycore")) {
             // optional: RarityCore's tier follows the item rarity of the flasks (reflection only, no compile dependency)
             RarityCoreCompat.init();
+        }
+        // optional: bosses without a type of their own count as bosses/minibosses for the charges (concept 9.7)
+        if (Services.PLATFORM.isModLoaded("apotheosis")) {
+            ApotheosisMarker.register();
+        }
+        if (Services.PLATFORM.isModLoaded("brutalbosses")) {
+            BrutalBossesMarker.register();
         }
     }
 }

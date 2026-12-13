@@ -15,7 +15,7 @@
     { "id": "flaskborne_affix_detail", "source": "flaskborne",
       "match": { "key_prefix": "tooltip.flaskborne.affix.detail.", "scope": "outer" }, "section": "effects", "order": 15 },
     { "id": "flaskborne_affix_problem", "source": "flaskborne",
-      "match": { "key_pattern": "^tooltip\\.flaskborne\\.affix\\.(unknown|invalid)$", "scope": "outer" }, "section": "effects", "order": 15 },
+      "match": { "key_pattern": "^tooltip\\.flaskborne\\.affix\\.(unknown|invalid|misfit)$", "scope": "outer" }, "section": "effects", "order": 15 },
     { "id": "flaskborne_quality", "source": "flaskborne",
       "match": { "key": "tooltip.flaskborne.quality", "scope": "outer" }, "section": "effects", "order": 20 },
     { "id": "flaskborne_invalid", "source": "flaskborne",

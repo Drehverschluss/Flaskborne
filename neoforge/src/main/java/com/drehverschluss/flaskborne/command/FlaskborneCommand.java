@@ -11,6 +11,7 @@ import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.config.JsonConfigFile;
 import com.drehverschluss.flaskborne.event.FlaskServerEvents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
+import com.drehverschluss.flaskborne.flask.FlaskStats;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.platform.Services;
 import com.mojang.brigadier.CommandDispatcher;
@@ -45,7 +46,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /flaskborne info [<target>]} - slots with definition, charges, quality</li>
  *   <li>{@code /flaskborne reload} - reads {@code config/flaskborne/server.json} again</li>
  *   <li>{@code /flaskborne affix set <prefix|suffix> <affix> [<roll>]} - affix on the flask in the main hand (checks slot
- *       and {@code applies_to}; without a roll a random one)</li>
+ *       and {@code applies_to}; without a roll a random one). The charges stay, clamped to a new highest number</li>
  *   <li>{@code /flaskborne affix clear [<prefix|suffix>]} - removes affixes from the flask in the main hand</li>
  *   <li>{@code /flaskborne template <affix> [<roll>] [<player>]} - gives a template (without a roll it rolls in the
  *       inventory)</li>
@@ -158,7 +159,9 @@ public final class FlaskborneCommand {
             return 0;
         }
         float value = roll != null ? roll : player.getRandom().nextFloat();
-        Affixes.set(stack, slot, Optional.of(new AffixComponents.Entry(affix.key(), value)));
+        // charges stay, clamped to a new highest number (P4), never filled up
+        Flasks.changeKeepingCharges(player.registryAccess(), stack,
+                s -> Affixes.set(s, slot, Optional.of(new AffixComponents.Entry(affix.key(), value))));
         Component result = affix.value().hasValue()
                 ? Component.translatable("commands.flaskborne.affix.set_value", stack.getDisplayName(),
                         AffixTexts.format(value * 100), AffixTexts.format(affix.value().value(value)))
@@ -177,7 +180,7 @@ public final class FlaskborneCommand {
         int removed = 0;
         for (AffixSlot s : AffixSlot.values()) {
             if ((slot == null || slot == s) && Affixes.of(stack).get(s).isPresent()) {
-                Affixes.set(stack, s, Optional.empty());
+                Flasks.changeKeepingCharges(player.registryAccess(), stack, x -> Affixes.set(x, s, Optional.empty()));
                 removed++;
             }
         }
@@ -262,8 +265,7 @@ public final class FlaskborneCommand {
                 continue;
             }
             changed++;
-            FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
-            int max = Flasks.maxCharges(def, Flasks.quality(stack));
+            int max = FlaskStats.of(player.registryAccess(), stack).maxCharges();
             c.getSource().sendSuccess(() -> Component.translatable("commands.flaskborne.charges.success", slot, name, now, max), true);
         }
         return changed;
@@ -287,8 +289,9 @@ public final class FlaskborneCommand {
                     line = Component.translatable("commands.flaskborne.info.unknown", slot, keyText(stack));
                 } else {
                     int quality = Flasks.quality(stack);
-                    int charges = Flasks.charges(stack, def);
-                    int max = Flasks.maxCharges(def, quality);
+                    FlaskStats stats = FlaskStats.of(player.registryAccess(), stack);
+                    int charges = Flasks.charges(stack, stats);
+                    int max = stats.maxCharges();
                     // quality only when there is some, like the tooltip
                     line = quality > 0
                             ? Component.translatable("commands.flaskborne.info.flask_quality", slot, stack.getDisplayName(),

@@ -49,6 +49,7 @@ final class ConfigTexts {
             case ConfigKey.Bool k -> k.defaultValue() ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF;
             case ConfigKey.Choice<?> k -> choice(k.defaultValue());
             case ConfigKey.Int k -> Component.literal(String.valueOf(k.defaultValue()));
+            case ConfigKey.Color k -> Component.literal(ConfigKey.Color.format(k.defaultValue())).withColor(k.defaultValue());
             default -> null;
         };
     }

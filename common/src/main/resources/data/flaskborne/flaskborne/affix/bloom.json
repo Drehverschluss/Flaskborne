@@ -3,6 +3,5 @@
   "type": "flaskborne:cleanse",
   "cleanse": "#flaskborne:cleanse/wither",
   "immune": true,
-  "weight": 100,
-  "color": "#E58AC8"
+  "weight": 100
 }

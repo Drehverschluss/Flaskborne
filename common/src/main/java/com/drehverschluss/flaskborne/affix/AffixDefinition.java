@@ -41,13 +41,14 @@ import org.jetbrains.annotations.Nullable;
  * @param step       values are rounded to this step
  * @param weight     chance to be drawn, relative to the other affixes; 0 = never drawn
  * @param appliesTo  which flasks the affix fits
- * @param color      RGB color of the tooltip lines and the template
+ * @param color      optional own RGB color of the tooltip lines and the template; without it the color of the slot from
+ *                   the client config is used ({@code tooltip.prefixColor}, {@code tooltip.suffixColor}, phase 10)
  * @param model      optional own template model ({@code assets/<ns>/models/item/affix_template/<name>.json})
  * @param problems   everything that is wrong; empty = valid
  */
 public record AffixDefinition(Dynamic<?> raw, @Nullable AffixSlot slot, ResourceLocation typeId, @Nullable AffixType<?> type,
                               @Nullable Object params, double min, double max, double step, int weight, AppliesTo appliesTo,
-                              int color, Optional<ResourceLocation> model, List<String> problems) {
+                              Optional<Integer> color, Optional<ResourceLocation> model, List<String> problems) {
     public static final ResourceLocation MISSING_TYPE = ResourceLocation.fromNamespaceAndPath("flaskborne", "missing");
     public static final Codec<AffixDefinition> CODEC = Codec.PASSTHROUGH.xmap(AffixDefinition::parse, AffixDefinition::raw);
     private static final Pattern COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
@@ -142,14 +143,16 @@ public record AffixDefinition(Dynamic<?> raw, @Nullable AffixSlot slot, Resource
 
         AppliesTo appliesTo = appliesTo(d.get("applies_to"), problems);
 
-        int color = 0xFFFFFF;
-        String colorText = d.get("color").asString().result().orElse(null);
-        if (colorText == null) {
-            problems.add("'color' is missing (#RRGGBB)");
-        } else if (!COLOR.matcher(colorText).matches()) {
-            problems.add("'color' must be #RRGGBB (is '" + colorText + "')");
-        } else {
-            color = Integer.parseInt(colorText.substring(1), 16);
+        // optional since phase 10: without it the slot color of the client config counts
+        Optional<Integer> color = Optional.empty();
+        if (d.get("color").result().isPresent()) {
+            String colorText = d.get("color").asString().result().orElse(null);
+            if (colorText == null || !COLOR.matcher(colorText).matches()) {
+                problems.add("'color' must be #RRGGBB (is '" + (colorText != null ? colorText
+                        : String.valueOf(d.get("color").result().get().getValue())) + "')");
+            } else {
+                color = Optional.of(Integer.parseInt(colorText.substring(1), 16));
+            }
         }
 
         Optional<ResourceLocation> model = Optional.empty();

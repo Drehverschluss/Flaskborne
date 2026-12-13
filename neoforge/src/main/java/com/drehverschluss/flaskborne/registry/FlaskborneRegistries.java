@@ -5,6 +5,10 @@ import com.drehverschluss.flaskborne.affix.AffixComponents;
 import com.drehverschluss.flaskborne.affix.AffixDefinition;
 import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
+import com.drehverschluss.flaskborne.charge.KillCharges;
+import net.minecraft.world.entity.EntityType;
+import net.neoforged.neoforge.registries.datamaps.DataMapType;
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import com.drehverschluss.flaskborne.loot.RandomAffixTemplateFunction;
 import net.minecraft.core.component.DataComponents;
 import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
@@ -44,7 +48,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * Registration on NeoForge: items, data components, the datapack registries of the definitions and the affixes, creative
  * tab, sounds, the data attachment of the running effects, the display effects, the recipe types (salvage, quality), the
- * loot functions {@code random_flask} and {@code random_affix_template} and the global loot modifier {@code chest_loot}.
+ * loot functions {@code random_flask} and {@code random_affix_template}, the global loot modifier {@code chest_loot} and the
+ * data map {@code kill_charges}.
  */
 public final class FlaskborneRegistries {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
@@ -123,6 +128,13 @@ public final class FlaskborneRegistries {
     public static final DeferredHolder<MapCodec<? extends IGlobalLootModifier>, MapCodec<ChestLootModifier>> CHEST_LOOT =
             LOOT_MODIFIERS.register("chest_loot", () -> ChestLootModifier.CODEC);
 
+    /**
+     * Data map {@code flaskborne:kill_charges} on entity types (concept 9.7): charges per kill instead of the config value.
+     * Server only (no {@code synced}: a client does not need it, phase 8 report 4.6).
+     */
+    public static final DataMapType<EntityType<?>, KillCharges> KILL_CHARGES =
+            DataMapType.builder(KillCharges.ID, Registries.ENTITY_TYPE, KillCharges.CODEC).build();
+
     /** Tab icon: the gilded life flask (base model if a pack removed that definition). */
     private static final ResourceKey<FlaskDefinition> ICON =
             ResourceKey.create(FlaskComponents.REGISTRY, Constants.id("life_overtime_t4"));
@@ -164,6 +176,13 @@ public final class FlaskborneRegistries {
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, e ->
                 e.dataPackRegistry(AffixComponents.REGISTRY, AffixDefinition.CODEC, AffixDefinition.CODEC));
         modBus.addListener(ModifyDefaultComponentsEvent.class, FlaskborneRegistries::defaultComponents);
+        modBus.addListener(RegisterDataMapTypesEvent.class, e -> e.register(KILL_CHARGES));
+        KillCharges.setLookup(FlaskborneRegistries::killCharges);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static KillCharges killCharges(EntityType<?> type) {
+        return type.builtInRegistryHolder().getData(KILL_CHARGES);
     }
 
     /**

@@ -165,10 +165,12 @@ public class FlaskItem extends Item {
             return;
         }
         int quality = Flasks.quality(stack);
-        lines.add(effectLine(def, quality, tooltipPlayer.get()).withStyle(ChatFormatting.BLUE));
-        lines.add(Component.translatable("tooltip.flaskborne.charges", Flasks.charges(stack, def),
-                Flasks.maxCharges(def, quality), def.chargesPerUse()).withStyle(ChatFormatting.GRAY));
-        appendAffixes(FlaskStats.of(registries, stack), registries, lines);
+        // the numbers with quality and prefixes (P1 to P5); P6, P7 and P8 only in their affix line
+        FlaskStats stats = FlaskStats.of(registries, stack);
+        lines.add(effectLine(stats, tooltipPlayer.get()).withStyle(ChatFormatting.BLUE));
+        lines.add(Component.translatable("tooltip.flaskborne.charges", Flasks.charges(stack, stats),
+                stats.maxCharges(), stats.chargesPerUse()).withStyle(ChatFormatting.GRAY));
+        appendAffixes(stats, registries, lines);
         if (quality > 0) {
             lines.add(Component.translatable("tooltip.flaskborne.quality", quality).withStyle(ChatFormatting.GRAY));
         }
@@ -185,13 +187,18 @@ public class FlaskItem extends Item {
     /**
      * One line per affix with its effect in the affix color (concept 9.8: no "Prefix:" in front, name and Ctrl view say
      * which is which), prefix first. With Ctrl held a grey line below each: "Prefix: Generous (10–20)". An affix that is
-     * gone or invalid: a red line. The outer keys are fixed, so Statscope's line rules can find the lines.
+     * gone or invalid, or that does not fit the flask: a red line (it does nothing). The outer keys are fixed, so Statscope's line rules can find the lines.
      */
     private static void appendAffixes(FlaskStats stats, @Nullable HolderLookup.Provider registries, List<Component> lines) {
         boolean details = affixDetails.getAsBoolean();
         for (ResolvedAffix affix : stats.affixes()) {
             if (!affix.valid()) {
                 lines.add(affix.problemLine());
+                continue;
+            }
+            if (stats.definition() != null && !affix.worksOn(stats.definition())) {
+                // does not fit this flask (applies_to, e.g. after a pack changed the definition): no effect (phase 10)
+                lines.add(affix.misfitLine(stats.definition()));
                 continue;
             }
             lines.add(Component.translatable("tooltip.flaskborne.affix.effect", affix.description(registries))
@@ -207,31 +214,37 @@ public class FlaskItem extends Item {
 
     /**
      * "Restores 25% of max Life (5) over 5 s", "Restores 6 Life instantly", "Restores 8 + 10% of max Mana instantly" or
-     * both parts in one line. Quality is included in every number. The number in brackets is the amount for
-     * {@code player} right now; without a player or without a known maximum (mana of another player) only the share.
+     * both parts in one line. Every number comes from {@link FlaskStats}: quality and the prefixes that change amount,
+     * duration and instant share (P1, P2, P3). The number in brackets is the amount for {@code player} right now; without a
+     * player or without a known maximum (mana of another player) only the share.
      */
-    public static MutableComponent effectLine(FlaskDefinition def, int quality, @Nullable Player player) {
+    public static MutableComponent effectLine(FlaskStats stats, @Nullable Player player) {
+        FlaskDefinition def = stats.definition();
+        if (def == null) {
+            return Component.empty();
+        }
         FlaskEffect effect = FlaskEffects.get(def.effect());
-        float share = def.instantShare();
-        String seconds = format(def.durationTicks() / 20f);
-        if (share >= 1 || def.durationTicks() <= 0) {
-            return Component.translatable("tooltip.flaskborne.restore.instant", amountText(def, quality, player, effect, 1));
+        float share = stats.instantShare();
+        // double: 67 ticks are 3.35 s and show as 3.4 (3.35f would round down)
+        String seconds = format(stats.durationTicks() / 20.0);
+        if (stats.instant()) {
+            return Component.translatable("tooltip.flaskborne.restore.instant", amountText(stats, player, effect, 1));
         }
         if (share <= 0) {
-            return Component.translatable("tooltip.flaskborne.restore.over_time", amountText(def, quality, player, effect, 1),
+            return Component.translatable("tooltip.flaskborne.restore.over_time", amountText(stats, player, effect, 1),
                     seconds);
         }
-        return Component.translatable("tooltip.flaskborne.restore.mixed", amountText(def, quality, player, effect, share),
-                amountText(def, quality, player, effect, 1 - share), seconds);
+        return Component.translatable("tooltip.flaskborne.restore.mixed", amountText(stats, player, effect, share),
+                amountText(stats, player, effect, 1 - share), seconds);
     }
 
     /**
      * One amount of the effect line, {@code part} of a whole sip: "6 Life", "25% of max Life (5)", "25% of max Mana"
      * (maximum unknown) or "8 + 25% of max Life (13)".
      */
-    static Component amountText(FlaskDefinition def, int quality, @Nullable Player player, @Nullable FlaskEffect effect,
-                                double part) {
-        double factor = Flasks.qualityFactor(quality) * part;
+    static Component amountText(FlaskStats stats, @Nullable Player player, @Nullable FlaskEffect effect, double part) {
+        FlaskDefinition def = stats.definition();
+        double factor = stats.amountFactor() * part;
         Component name = effect != null ? effect.displayName() : Component.literal(def.effect().toString());
         double fixed = def.amount() * factor;
         if (!(def.amountPercent() > 0)) {
@@ -247,7 +260,7 @@ public class FlaskItem extends Item {
                     ? Component.translatable("tooltip.flaskborne.amount.both", format(fixed), percent, maxName)
                     : Component.translatable("tooltip.flaskborne.amount.percent", percent, maxName);
         }
-        String total = format(Flasks.amount(def, quality, maximum) * part * effect.maximum().displayFactor());
+        String total = format(stats.amount(maximum) * part * effect.maximum().displayFactor());
         return withFixed
                 ? Component.translatable("tooltip.flaskborne.amount.both_value", format(fixed), percent, maxName, total)
                 : Component.translatable("tooltip.flaskborne.amount.percent_value", percent, maxName, total);

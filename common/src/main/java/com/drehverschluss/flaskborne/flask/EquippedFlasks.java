@@ -23,8 +23,9 @@ public final class EquippedFlasks {
      * @param slot  slot index (0 = slot 1)
      * @param stack the stack in the slot itself (change charges on it, never replace it)
      * @param def   its valid definition
+     * @param stats its numbers (quality and affixes, {@link FlaskStats})
      */
-    public record Equipped(int slot, ItemStack stack, FlaskDefinition def) {}
+    public record Equipped(int slot, ItemStack stack, FlaskDefinition def, FlaskStats stats) {}
 
     /** All working flasks of the player, in slot order (server and client). */
     public static List<Equipped> working(Player player) {
@@ -33,14 +34,15 @@ public final class EquippedFlasks {
         int count = Services.SLOTS.count(player);
         for (int i = 0; i < count; i++) {
             ItemStack stack = Services.SLOTS.get(player, i);
-            FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
-            if (def == null) {
+            FlaskStats stats = Flasks.isFlask(stack) ? FlaskStats.of(player.registryAccess(), stack) : null;
+            if (stats == null || !stats.valid()) {
                 continue;
             }
+            FlaskDefinition def = stats.definition();
             if (onePerEffect && out.stream().anyMatch(e -> e.def().effect().equals(def.effect()))) {
                 continue;
             }
-            out.add(new Equipped(i, stack, def));
+            out.add(new Equipped(i, stack, def, stats));
         }
         return out;
     }

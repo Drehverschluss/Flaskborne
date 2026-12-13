@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Client config of Flaskborne ({@code config/flaskborne/client.json}): the flask HUD, the display effect icon, the
- * "empty" sound and the affixes in flask names. Read when the client starts; the config screen and the layout editor change the values at once
+ * "empty" sound, the affixes in flask names and the two affix colors. Read when the client starts; the config screen and the layout editor change the values at once
  * ({@link #preview}) and write the file when they close ({@link #save}). Same file rules as {@code server.json}.
  */
 public final class FlaskborneClientConfig {
@@ -48,6 +48,16 @@ public final class FlaskborneClientConfig {
     public static final ConfigKey.Bool AFFIXES_IN_NAME = new ConfigKey.Bool(TOOLTIP, "affixesInName", true,
             "true: the name of a flask shows its affixes (\"Generous Gilded Life Flask of Clean Blood\"). false: only the",
             "flask's own name; the affixes stay in the tooltip. Only this client; a name set in an anvil always stays.");
+    /** Default color of all prefixes (gold, concept 9.1). */
+    public static final int DEFAULT_PREFIX_COLOR = 0xE8B04A;
+    /** Default color of all suffixes (turquoise, concept 9.1). */
+    public static final int DEFAULT_SUFFIX_COLOR = 0x48D1C4;
+    public static final ConfigKey.Color PREFIX_COLOR = new ConfigKey.Color(TOOLTIP, "prefixColor", DEFAULT_PREFIX_COLOR,
+            "Color of all prefixes: their tooltip lines on flasks, the \"Prefix\" line and the icon of prefix templates.",
+            "An affix file of a data pack can set a color of its own (\"color\"), which then wins.");
+    public static final ConfigKey.Color SUFFIX_COLOR = new ConfigKey.Color(TOOLTIP, "suffixColor", DEFAULT_SUFFIX_COLOR,
+            "Color of all suffixes: their tooltip lines on flasks, the \"Suffix\" line and the icon of suffix templates.",
+            "An affix file of a data pack can set a color of its own (\"color\"), which then wins.");
 
     public static final ConfigSpec SPEC = new ConfigSpec("client",
             List.of("Flaskborne - client settings. Read when the game starts; the settings screen (mod list, Flaskborne, Config)",
@@ -57,9 +67,9 @@ public final class FlaskborneClientConfig {
             List.of(new ConfigSpec.Section(HUD, "The flask slots in the HUD."),
                     new ConfigSpec.Section(EFFECT, "The status effect of a running flask."),
                     new ConfigSpec.Section(SOUND, "Sounds."),
-                    new ConfigSpec.Section(TOOLTIP, "Names and tooltips of flasks.")),
+                    new ConfigSpec.Section(TOOLTIP, "Names and tooltips of flasks, colors of the affixes.")),
             List.of(ENABLED, ANCHOR, OFFSET_X, OFFSET_Y, FRAME_STYLE, CHARGE_STYLE, DURATION_STYLE, KEY_HINT, HIDE_WITHOUT_FLASK,
-                    SHOW_ICON, EMPTY_SLOT, AFFIXES_IN_NAME));
+                    SHOW_ICON, EMPTY_SLOT, AFFIXES_IN_NAME, PREFIX_COLOR, SUFFIX_COLOR));
 
     private static final JsonConfigFile FILE = new JsonConfigFile(SPEC);
     private static final List<Runnable> CHANGE_LISTENERS = new ArrayList<>();
@@ -121,6 +131,16 @@ public final class FlaskborneClientConfig {
 
     public static boolean affixesInName() {
         return values.get(AFFIXES_IN_NAME);
+    }
+
+    /** RGB color of all prefixes (affix files may set their own). */
+    public static int prefixColor() {
+        return values.get(PREFIX_COLOR);
+    }
+
+    /** RGB color of all suffixes (affix files may set their own). */
+    public static int suffixColor() {
+        return values.get(SUFFIX_COLOR);
     }
 
     /** All values in effect. */

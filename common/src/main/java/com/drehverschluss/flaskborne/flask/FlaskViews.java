@@ -1,5 +1,8 @@
 package com.drehverschluss.flaskborne.flask;
 
+import com.drehverschluss.flaskborne.affix.AffixSlot;
+import com.drehverschluss.flaskborne.affix.ResolvedAffix;
+import com.drehverschluss.flaskborne.api.FlaskAffixView;
 import com.drehverschluss.flaskborne.api.FlaskView;
 import com.drehverschluss.flaskborne.drink.ClientFlaskState;
 import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
@@ -10,10 +13,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Builds the {@link FlaskView} of a slot: the one calculation behind the API and Flaskborne's own HUD. The running
+ * Builds the {@link FlaskView} of a slot from {@link FlaskStats}: the one calculation behind the API and Flaskborne's own HUD. The running
  * effect comes from the server's list on the server and from {@link ClientFlaskState} on the client (only the local
  * player's; for other players a client knows no running effect).
  */
@@ -34,26 +40,46 @@ public final class FlaskViews {
         }
         ResourceKey<FlaskDefinition> key = Flasks.key(stack);
         ResourceLocation id = key == null ? null : key.location();
-        FlaskDefinition def = Flasks.validDefinition(player.registryAccess(), stack);
+        FlaskStats stats = Flasks.isFlask(stack) ? FlaskStats.of(player.registryAccess(), stack) : null;
+        FlaskDefinition def = stats == null ? null : stats.definition();
         FlaskEffect effect = def == null ? null : FlaskEffects.get(def.effect());
         SlotTiming timing = timing(player, slot);
         long gameTime = player.level().getGameTime();
         int remaining = timing == null ? 0 : (int) Math.min(Integer.MAX_VALUE, timing.remaining(gameTime));
         int total = timing == null ? 0 : timing.totalTicks();
         float share = timing == null ? 0f : timing.remainingShare(gameTime);
+        List<FlaskAffixView> affixes = stats == null ? List.of() : affixViews(stats, player);
         if (def == null || effect == null || !effect.available()) {
             return new FlaskView(slot, stack, false, id, null, 0, 0, 0, 0, false, false, remaining > 0, remaining, total, share,
-                    0, 0f);
+                    0, 0f, 0, 0f, affixes);
         }
-        int charges = Flasks.charges(stack, def);
-        int max = Flasks.maxCharges(def, Flasks.quality(stack));
+        int charges = Flasks.charges(stack, stats);
         boolean blocked = EquippedFlasks.blockedByLowerSlot(player, slot, def);
-        boolean drinkable = !blocked && charges >= def.chargesPerUse();
-        int quality = Flasks.quality(stack);
-        double amount = Flasks.amount(def, quality, Flasks.maximum(def, player));
-        float percent = (float) (def.amountPercent() * Flasks.qualityFactor(quality));
-        return new FlaskView(slot, stack, true, id, def.effect(), effect.color(), charges, max, def.chargesPerUse(), drinkable,
-                blocked, remaining > 0, remaining, total, share, amount, percent);
+        boolean drinkable = !blocked && charges >= stats.chargesPerUse();
+        double amount = stats.amount(Flasks.maximum(def, player));
+        return new FlaskView(slot, stack, true, id, def.effect(), effect.color(), charges, stats.maxCharges(),
+                stats.chargesPerUse(), drinkable, blocked, remaining > 0, remaining, total, share, amount,
+                (float) stats.amountPercent(), stats.durationTicks(), stats.instantShare(), affixes);
+    }
+
+    /** The affixes of the flask for the API: value, the tooltip line and its color, and whether it works. */
+    private static List<FlaskAffixView> affixViews(FlaskStats stats, Player player) {
+        List<FlaskAffixView> out = new ArrayList<>(2);
+        for (ResolvedAffix affix : stats.affixes()) {
+            FlaskAffixView.Slot slot = affix.slot() == AffixSlot.SUFFIX ? FlaskAffixView.Slot.SUFFIX : FlaskAffixView.Slot.PREFIX;
+            boolean active = stats.definition() != null ? affix.worksOn(stats.definition()) : affix.valid();
+            Component text;
+            if (!affix.valid()) {
+                text = affix.problemLine();
+            } else if (!active) {
+                text = affix.misfitLine(stats.definition());
+            } else {
+                text = affix.description(player.registryAccess());
+            }
+            out.add(new FlaskAffixView(slot, affix.key().location(), affix.valid() ? affix.value() : Double.NaN, text,
+                    active ? affix.color() : ResolvedAffix.PROBLEM_COLOR, active));
+        }
+        return out;
     }
 
     @Nullable
