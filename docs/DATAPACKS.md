@@ -56,8 +56,10 @@ All in `data/flaskborne/recipe/`. Override a file with the same path to change i
 | `unfired_bead.json` | 9 Flask Shards make 1 Unfired Bead |
 | `tempered_bead.json` | Unfired Bead in the furnace: Tempered Bead (200 ticks) |
 | `flask_quality.json` | Quality in the smithing table (see below) |
+| `flask_affix.json` | Affix templates in the smithing table (see below) |
+| `template_salvage.json` | Breaking down an affix template (see below) |
 
-**Recipe book:** like vanilla, the recipes are unlocked by recipe advancements in `data/flaskborne/advancement/recipes/misc/` (no toast of their own, only the vanilla "New Recipes Unlocked"): the four tier 1 recipes as soon as the player has a glass bottle, `unfired_bead` with a Flask Shard, `tempered_bead` with an Unfired Bead. The mana ones carry the same `neoforge:mod_loaded` condition as their recipes. Breaking down and the smithing upgrade are special recipes and never show in the recipe book (JEI shows them). If you change a recipe's ingredients, change the trigger item in its advancement too; if you remove a recipe, remove its advancement with the same `neoforge:false` condition.
+**Recipe book:** like vanilla, the recipes are unlocked by recipe advancements in `data/flaskborne/advancement/recipes/misc/` (no toast of their own, only the vanilla "New Recipes Unlocked"): the four tier 1 recipes as soon as the player has a glass bottle, `unfired_bead` with a Flask Shard, `tempered_bead` with an Unfired Bead. The mana ones carry the same `neoforge:mod_loaded` condition as their recipes. Breaking down (flasks and templates) and the smithing recipes never show in the recipe book: breaking down is a special recipe, and vanilla has no recipe book for the smithing table (JEI shows them all). They need no advancement. If you change a recipe's ingredients, change the trigger item in its advancement too; if you remove a recipe, remove its advancement with the same `neoforge:false` condition.
 
 ### Breaking down: `flaskborne:flask_salvage`
 
@@ -87,6 +89,49 @@ Smithing table with an **empty** template slot, a flask in the base slot and a T
   "max_quality": 20
 }
 ```
+
+### Affixes in the smithing table: `flaskborne:flask_affix`
+
+Smithing table with an affix template in the template slot, a flask in the base slot and the addition (a Tempered Bead by default): the flask gets the template's affix with the template's roll. A prefix goes into the prefix place and replaces the prefix that is there, a suffix likewise; the other affix, quality, charges and everything else on the flask stay. Charges are never filled up: if the new affix lowers the highest number of charges (for example Generous replaces Bulging), they are clamped to it. The template and one addition are used up. Nothing is rolled in the smithing table.
+
+There is no result (and vanilla shows its red arrow with "Item can't be upgraded this way") when the template has no affix or no roll yet (a template rolls in the player's inventory, not on the cursor), when its affix is unknown or invalid, when the affix does not fit the flask (`applies_to`, the template's tooltip says why), when the flask's definition is missing or invalid, and when the flask already has exactly this affix with exactly this roll. An affix with `"weight": 0` still works here (it is only no longer drawn). The template slot must be filled, the quality recipe needs it empty, so the two never compete.
+
+```json
+{
+  "type": "flaskborne:flask_affix",
+  "template": { "item": "flaskborne:affix_template" },
+  "base": { "item": "flaskborne:flask" },
+  "addition": { "item": "flaskborne:tempered_bead" }
+}
+```
+
+All three fields are ingredients. To change the material, override the file and change `addition`; for example a diamond instead of a Tempered Bead:
+
+```json
+{
+  "type": "flaskborne:flask_affix",
+  "template": { "item": "flaskborne:affix_template" },
+  "base": { "item": "flaskborne:flask" },
+  "addition": { "item": "minecraft:diamond" }
+}
+```
+
+The template's tooltip ("Ingredients:") and the hint on the empty addition slot name the material of this recipe; only the outline drawn in the empty addition slot stays the bead. The quality recipe keeps its own `addition`. In JEI the real recipe is hidden; JEI shows one example per drawable affix instead (the template at a roll of 0.5, every flask it fits, the same flasks with the affix).
+
+### Breaking down a template: `flaskborne:template_salvage`
+
+An affix template alone in the crafting grid breaks down into `shards` (default 2) of `result`. This works for every template, rolled or not, also for one whose affix is unknown or invalid, so no template is ever useless.
+
+```json
+{
+  "type": "flaskborne:template_salvage",
+  "category": "misc",
+  "result": "flaskborne:flask_shard",
+  "shards": 2
+}
+```
+
+`shards` goes from 1 to 64.
 
 ## Number of slots
 
@@ -259,7 +304,7 @@ Lootr (one inventory per player) works as it is: every player's inventory is rol
 
 *Version 0.2.0 (in development).* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
 
-> In this version the prefixes (recovery and charges) and the suffixes (effect window) work. The smithing recipe and where templates drop come in the next steps of 0.2.0.
+> In this version the prefixes (recovery and charges) and the suffixes (effect window) work, and the smithing table puts a template's affix onto a flask ([recipes](#affixes-in-the-smithing-table-flaskborneflask_affix)). Where templates drop comes in the next step of 0.2.0.
 
 ### An affix
 

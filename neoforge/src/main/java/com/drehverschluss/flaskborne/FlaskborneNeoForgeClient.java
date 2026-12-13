@@ -1,5 +1,6 @@
 package com.drehverschluss.flaskborne;
 
+import com.drehverschluss.flaskborne.affix.FlaskAffixRecipe;
 import com.drehverschluss.flaskborne.client.AffixTemplateModels;
 import com.drehverschluss.flaskborne.client.FlaskHudLayer;
 import com.drehverschluss.flaskborne.client.FlaskKeyMappings;
@@ -9,10 +10,12 @@ import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.drink.ClientFlaskState;
 import com.drehverschluss.flaskborne.flask.FlaskItem;
 import com.drehverschluss.flaskborne.hud.FlaskTooltip;
+import com.drehverschluss.flaskborne.recycle.FlaskMaterials;
 import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.screen.FlaskborneMenuScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.api.distmarker.Dist;
@@ -51,6 +54,16 @@ public class FlaskborneNeoForgeClient {
                 .map(FlaskQualityRecipe.class::cast)
                 .findFirst()
                 .ifPresent(r -> FlaskQualityRecipe.setShown(r.qualityStep(), r.maxQuality())));
+        // the template tooltip names the material of the affix recipe the server sent (a pack may change it)
+        NeoForge.EVENT_BUS.addListener(RecipesUpdatedEvent.class, e -> FlaskAffixRecipe.setShownAddition(e.getRecipeManager()
+                .getAllRecipesFor(RecipeType.SMITHING).stream()
+                .map(RecipeHolder::value)
+                .filter(FlaskAffixRecipe.class::isInstance)
+                .map(r -> ((FlaskAffixRecipe) r).addition().getItems())
+                .filter(items -> items.length > 0 && !items[0].is(FlaskMaterials.temperedBead()))
+                .<Component>map(items -> items[0].getHoverName())
+                .findFirst()
+                .orElse(null)));
         // mod list -> Config: "Edit layout" and "Settings" (no key of its own, concept 2.3)
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> new FlaskborneMenuScreen(parent));
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, e -> {

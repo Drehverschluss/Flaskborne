@@ -5,6 +5,7 @@ import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
@@ -102,7 +103,29 @@ public class AffixTemplateItem extends SmithingTemplateItem {
                 lines.add(Component.translatable("tooltip.flaskborne.affix_template.not_rolled").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        super.appendHoverText(stack, context, lines, flag);
+        // vanilla's lines ("Applies to:", "Ingredients:"), but the ingredient named by the recipe the client knows
+        // (flaskborne:flask_affix, a pack may change it); vanilla's text is a fixed field
+        lines.add(Component.translatable(BASE_KEY + ".upgrade").withStyle(ChatFormatting.GRAY));
+        lines.add(CommonComponents.EMPTY);
+        lines.add(Component.translatable("item.minecraft.smithing_template.applies_to").withStyle(ChatFormatting.GRAY));
+        lines.add(CommonComponents.space().append(
+                Component.translatable(BASE_KEY + ".applies_to").withStyle(ChatFormatting.BLUE)));
+        lines.add(Component.translatable("item.minecraft.smithing_template.ingredients").withStyle(ChatFormatting.GRAY));
+        lines.add(CommonComponents.space().append(additionName().copy().withStyle(ChatFormatting.BLUE)));
+    }
+
+    /** Hint on the empty addition slot of the smithing table: "Add a Tempered Bead", or the recipe's own material. */
+    @Override
+    public Component getAdditionSlotDescription() {
+        Component shown = FlaskAffixRecipe.shownAddition();
+        return shown == null ? super.getAdditionSlotDescription()
+                : Component.translatable(BASE_KEY + ".additions_slot.other", shown);
+    }
+
+    /** Name of the addition of the affix recipe (Tempered Bead unless a pack changed the recipe). */
+    private static Component additionName() {
+        Component shown = FlaskAffixRecipe.shownAddition();
+        return shown != null ? shown : Component.translatable("item.flaskborne.tempered_bead");
     }
 
     /** The affix key of a template stack, or null. */

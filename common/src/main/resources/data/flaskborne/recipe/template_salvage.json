@@ -1,0 +1,6 @@
+{
+  "type": "flaskborne:template_salvage",
+  "category": "misc",
+  "result": "flaskborne:flask_shard",
+  "shards": 2
+}

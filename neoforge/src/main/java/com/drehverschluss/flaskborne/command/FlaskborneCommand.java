@@ -153,7 +153,8 @@ public final class FlaskborneCommand {
                     Component.translatable("flaskborne.affix_slot." + slot.getSerializedName())));
             return 0;
         }
-        Component misfit = affix.value().misfit(def);
+        // the same check as the smithing recipe (flaskborne:flask_affix)
+        Component misfit = Affixes.whyNot(affix.key(), affix.value(), def);
         if (misfit != null) {
             c.getSource().sendFailure(Component.translatable("commands.flaskborne.affix.misfit", name, misfit));
             return 0;

@@ -1,0 +1,12 @@
+{
+  "type": "flaskborne:flask_affix",
+  "template": {
+    "item": "flaskborne:affix_template"
+  },
+  "base": {
+    "item": "flaskborne:flask"
+  },
+  "addition": {
+    "item": "flaskborne:tempered_bead"
+  }
+}

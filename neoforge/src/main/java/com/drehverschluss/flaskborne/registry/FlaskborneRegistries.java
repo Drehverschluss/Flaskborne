@@ -4,6 +4,7 @@ import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.affix.AffixComponents;
 import com.drehverschluss.flaskborne.affix.AffixDefinition;
 import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
+import com.drehverschluss.flaskborne.affix.FlaskAffixRecipe;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
 import com.drehverschluss.flaskborne.charge.KillCharges;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +33,7 @@ import com.drehverschluss.flaskborne.loot.RandomFlaskFunction;
 import com.drehverschluss.flaskborne.recycle.FlaskMaterials;
 import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.recycle.FlaskSalvageRecipe;
+import com.drehverschluss.flaskborne.recycle.TemplateSalvageRecipe;
 import com.drehverschluss.flaskborne.recycle.MaterialItem;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -47,9 +49,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Registration on NeoForge: items, data components, the datapack registries of the definitions and the affixes, creative
- * tab, sounds, the data attachment of the running effects, the display effects, the recipe types (salvage, quality), the
- * loot functions {@code random_flask} and {@code random_affix_template}, the global loot modifier {@code chest_loot} and the
- * data map {@code kill_charges}.
+ * tab, sounds, the data attachment of the running effects, the display effects, the recipe types (flask salvage, quality,
+ * affix, template salvage), the loot functions {@code random_flask} and {@code random_affix_template}, the global loot
+ * modifier {@code chest_loot} and the data map {@code kill_charges}.
  */
 public final class FlaskborneRegistries {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
@@ -115,6 +117,10 @@ public final class FlaskborneRegistries {
             RECIPE_SERIALIZERS.register("flask_salvage", () -> FlaskSalvageRecipe.SERIALIZER);
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FlaskQualityRecipe>> FLASK_QUALITY =
             RECIPE_SERIALIZERS.register("flask_quality", () -> FlaskQualityRecipe.SERIALIZER);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FlaskAffixRecipe>> FLASK_AFFIX =
+            RECIPE_SERIALIZERS.register("flask_affix", () -> FlaskAffixRecipe.SERIALIZER);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<TemplateSalvageRecipe>> TEMPLATE_SALVAGE =
+            RECIPE_SERIALIZERS.register("template_salvage", () -> TemplateSalvageRecipe.SERIALIZER);
 
     private static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTIONS =
             DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Constants.MOD_ID);

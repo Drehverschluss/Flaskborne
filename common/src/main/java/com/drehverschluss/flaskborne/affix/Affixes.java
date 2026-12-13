@@ -2,12 +2,14 @@ package com.drehverschluss.flaskborne.affix;
 
 import com.drehverschluss.flaskborne.affix.AffixComponents.Entry;
 import com.drehverschluss.flaskborne.affix.AffixComponents.FlaskAffixes;
+import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -86,6 +88,21 @@ public final class Affixes {
     /** The affix entry looked up. */
     public static ResolvedAffix resolve(@Nullable HolderLookup.Provider registries, AffixSlot slot, Entry entry) {
         return new ResolvedAffix(slot, entry.affix(), lookup(registries, entry.affix()).orElse(null), entry.roll());
+    }
+
+    /**
+     * Can this affix be put onto a flask of this definition? The one check of the smithing recipe
+     * ({@code flaskborne:flask_affix}) and {@code /flaskborne affix set} (concept 9.5): the affix is valid (a weight of 0 is
+     * fine, it is only no longer drawn) and fits the flask ({@code applies_to}: effects, variants, tier).
+     *
+     * @return null if it can, otherwise why not (a restriction line such as "Only for over-time flasks")
+     */
+    @Nullable
+    public static Component whyNot(ResourceKey<AffixDefinition> key, AffixDefinition affix, FlaskDefinition flask) {
+        if (!affix.isValid() || affix.slot() == null) {
+            return Component.translatable("tooltip.flaskborne.affix.invalid", key.location().toString());
+        }
+        return affix.misfit(flask);
     }
 
     /** The affixes component of a stack; {@link FlaskAffixes#NONE} without one (flasks from 0.1.0). */

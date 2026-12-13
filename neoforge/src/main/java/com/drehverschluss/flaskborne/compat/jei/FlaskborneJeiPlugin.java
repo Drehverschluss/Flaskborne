@@ -4,11 +4,14 @@ import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.affix.AffixDefinition;
 import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
+import com.drehverschluss.flaskborne.affix.Affixes;
+import com.drehverschluss.flaskborne.affix.FlaskAffixRecipe;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.Flasks;
 import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.recycle.FlaskSalvageRecipe;
+import com.drehverschluss.flaskborne.recycle.TemplateSalvageRecipe;
 import java.util.ArrayList;
 import java.util.List;
 import mezz.jei.api.IModPlugin;
@@ -25,6 +28,8 @@ import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
@@ -36,8 +41,12 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipe;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.crafting.DataComponentIngredient;
 import org.jetbrains.annotations.Nullable;
 
@@ -46,10 +55,15 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>one entry per flask definition (subtype interpreter, otherwise JEI would show only one flask),</li>
  *   <li>breaking down: one crafting example per valid definition that gives shards ({@code flaskborne:flask_salvage}
- *       itself depends on the flask, JEI cannot draw it, so it is hidden and the examples stand in for it),</li>
+ *       itself depends on the flask, JEI cannot draw it, so it is hidden and the examples stand in for it), and one for
+ *       the templates ({@code flaskborne:template_salvage}, hidden the same way),</li>
  *   <li>the quality recipe in the smithing category with an empty template slot (JEI only shows it with an extension,
  *       phase 1 report 8),</li>
- *   <li>an info page on every flask: where higher tiers come from,</li>
+ *   <li>the affix recipe ({@code flaskborne:flask_affix}): one smithing example per drawable affix through a second
+ *       extension (template of that affix, every flask it fits, the same flasks with the affix at the roll
+ *       {@link #EXAMPLE_ROLL}); the real recipe is hidden (phase 8 report 1.3),</li>
+ *   <li>info pages on every flask (where flasks come from, recycling, affixes) and on every template (where templates come
+ *       from, how they are used, breaking them down),</li>
  *   <li>one entry per affix template affix (the roll is no subtype), the drawable affixes as extra entries.</li>
  * </ul>
  * Shards to bead and the furnace are normal recipes that JEI shows by itself.
@@ -57,6 +71,8 @@ import org.jetbrains.annotations.Nullable;
 @JeiPlugin
 public class FlaskborneJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID = Constants.id("jei_plugin");
+    /** The roll of templates and results in the affix examples: the middle of the range, easy to recognize. */
+    public static final float EXAMPLE_ROLL = 0.5F;
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -129,6 +145,27 @@ public class FlaskborneJeiPlugin implements IModPlugin {
                 acceptor.addItemStacks(examples(recipe).results);
             }
         });
+        registration.getSmithingCategory().addExtension(AffixExample.class, new ISmithingCategoryExtension<>() {
+            @Override
+            public <T extends IIngredientAcceptor<T>> void setTemplate(AffixExample recipe, T acceptor) {
+                acceptor.addItemStack(recipe.template());
+            }
+
+            @Override
+            public <T extends IIngredientAcceptor<T>> void setBase(AffixExample recipe, T acceptor) {
+                acceptor.addItemStacks(recipe.bases());
+            }
+
+            @Override
+            public <T extends IIngredientAcceptor<T>> void setAddition(AffixExample recipe, T acceptor) {
+                acceptor.addIngredients(recipe.addition());
+            }
+
+            @Override
+            public <T extends IIngredientAcceptor<T>> void setOutput(AffixExample recipe, T acceptor) {
+                acceptor.addItemStacks(recipe.results());
+            }
+        });
     }
 
     /** Bases and results in the same order, so JEI cycles them together. */
@@ -150,6 +187,48 @@ public class FlaskborneJeiPlugin implements IModPlugin {
         return new Examples(bases, results);
     }
 
+    /**
+     * A smithing recipe only JEI sees: one affix of a {@code flaskborne:flask_affix} recipe with its example flasks (bases
+     * and results in the same order). The game never uses it.
+     */
+    record AffixExample(ItemStack template, List<ItemStack> bases, Ingredient addition, List<ItemStack> results)
+            implements SmithingRecipe {
+        @Override
+        public boolean matches(SmithingRecipeInput input, Level level) {
+            return false;
+        }
+
+        @Override
+        public ItemStack assemble(SmithingRecipeInput input, HolderLookup.Provider registries) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack getResultItem(HolderLookup.Provider registries) {
+            return results.isEmpty() ? ItemStack.EMPTY : results.get(0).copy();
+        }
+
+        @Override
+        public boolean isTemplateIngredient(ItemStack stack) {
+            return AffixTemplates.isTemplate(stack);
+        }
+
+        @Override
+        public boolean isBaseIngredient(ItemStack stack) {
+            return Flasks.isFlask(stack);
+        }
+
+        @Override
+        public boolean isAdditionIngredient(ItemStack stack) {
+            return addition.test(stack);
+        }
+
+        @Override
+        public RecipeSerializer<?> getSerializer() {
+            return FlaskAffixRecipe.SERIALIZER;
+        }
+    }
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         RegistryAccess registries = registries();
@@ -158,11 +237,21 @@ public class FlaskborneJeiPlugin implements IModPlugin {
             return;
         }
         List<ItemStack> flasks = Flasks.allFlasks(registries);
+        List<ItemStack> templates = AffixTemplates.allTemplates(registries);
         registration.addRecipes(RecipeTypes.CRAFTING, salvageExamples(registries, recipes));
+        registration.addRecipes(RecipeTypes.CRAFTING, templateSalvageExamples(recipes, templates));
+        registration.addRecipes(RecipeTypes.SMITHING, affixExamples(registries, recipes, flasks));
         if (!flasks.isEmpty()) {
             registration.addIngredientInfo(flasks, VanillaTypes.ITEM_STACK,
                     Component.translatable("jei.flaskborne.flask_info.origin"),
-                    Component.translatable("jei.flaskborne.flask_info.recycling"));
+                    Component.translatable("jei.flaskborne.flask_info.recycling"),
+                    Component.translatable("jei.flaskborne.flask_info.affixes"));
+        }
+        if (!templates.isEmpty()) {
+            registration.addIngredientInfo(templates, VanillaTypes.ITEM_STACK,
+                    Component.translatable("jei.flaskborne.template_info.origin"),
+                    Component.translatable("jei.flaskborne.template_info.smithing"),
+                    Component.translatable("jei.flaskborne.template_info.salvage"));
         }
     }
 
@@ -191,7 +280,62 @@ public class FlaskborneJeiPlugin implements IModPlugin {
         return out;
     }
 
-    /** Hides the real salvage recipes (JEI would show them empty); the examples stay. */
+    /** One shapeless example per template salvage recipe: any template (all drawable affixes cycle) -> its shards. */
+    private static List<RecipeHolder<CraftingRecipe>> templateSalvageExamples(RecipeManager recipes, List<ItemStack> templates) {
+        List<RecipeHolder<CraftingRecipe>> out = new ArrayList<>();
+        Ingredient template = templates.isEmpty() ? Ingredient.of(AffixTemplates.item())
+                : Ingredient.of(templates.stream().map(ItemStack::copy));
+        for (RecipeHolder<CraftingRecipe> holder : recipes.getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (holder.value() instanceof TemplateSalvageRecipe salvage) {
+                out.add(new RecipeHolder<>(Constants.id("jei/" + holder.id().getNamespace() + "/" + holder.id().getPath()),
+                        new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(salvage.result(), salvage.shards()),
+                                NonNullList.of(Ingredient.EMPTY, template))));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One smithing example per affix recipe and drawable affix that fits at least one flask: the template of the affix
+     * (roll {@link #EXAMPLE_ROLL}), the flasks it fits and the same flasks with the affix, made by the recipe's own rules
+     * ({@link FlaskAffixRecipe#apply}).
+     */
+    private static List<RecipeHolder<SmithingRecipe>> affixExamples(RegistryAccess registries, RecipeManager recipes,
+                                                                    List<ItemStack> flasks) {
+        List<RecipeHolder<SmithingRecipe>> out = new ArrayList<>();
+        for (RecipeHolder<SmithingRecipe> holder : recipes.getAllRecipesFor(RecipeType.SMITHING)) {
+            if (!(holder.value() instanceof FlaskAffixRecipe recipe)) {
+                continue;
+            }
+            for (Holder.Reference<AffixDefinition> affix : Affixes.drawable(registries, null)) {
+                ItemStack template = AffixTemplates.create(affix.key(), EXAMPLE_ROLL);
+                if (!recipe.template().test(template)) {
+                    continue;
+                }
+                List<ItemStack> bases = new ArrayList<>();
+                List<ItemStack> results = new ArrayList<>();
+                for (ItemStack flask : flasks) {
+                    if (!recipe.base().test(flask)) {
+                        continue;
+                    }
+                    ItemStack result = FlaskAffixRecipe.apply(registries, template, flask);
+                    if (!result.isEmpty()) {
+                        bases.add(flask);
+                        results.add(result);
+                    }
+                }
+                if (bases.isEmpty()) {
+                    continue;
+                }
+                ResourceLocation id = Constants.id("jei/" + holder.id().getNamespace() + "/" + holder.id().getPath() + "/"
+                        + affix.key().location().getNamespace() + "/" + affix.key().location().getPath());
+                out.add(new RecipeHolder<>(id, new AffixExample(template, bases, recipe.addition(), results)));
+            }
+        }
+        return out;
+    }
+
+    /** Hides the real salvage and affix recipes (JEI would show them empty or wrong); the examples stay. */
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         RecipeManager recipes = recipeManager();
@@ -199,10 +343,16 @@ public class FlaskborneJeiPlugin implements IModPlugin {
             return;
         }
         List<RecipeHolder<CraftingRecipe>> salvage = recipes.getAllRecipesFor(RecipeType.CRAFTING).stream()
-                .filter(h -> h.value() instanceof FlaskSalvageRecipe)
+                .filter(h -> h.value() instanceof FlaskSalvageRecipe || h.value() instanceof TemplateSalvageRecipe)
                 .toList();
         if (!salvage.isEmpty()) {
             runtime.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, salvage);
+        }
+        List<RecipeHolder<SmithingRecipe>> affix = recipes.getAllRecipesFor(RecipeType.SMITHING).stream()
+                .filter(h -> h.value() instanceof FlaskAffixRecipe)
+                .toList();
+        if (!affix.isEmpty()) {
+            runtime.getRecipeManager().hideRecipes(RecipeTypes.SMITHING, affix);
         }
     }
 
@@ -224,4 +374,3 @@ public class FlaskborneJeiPlugin implements IModPlugin {
         return mc.getConnection() != null ? mc.getConnection().getRecipeManager() : null;
     }
 }
-
