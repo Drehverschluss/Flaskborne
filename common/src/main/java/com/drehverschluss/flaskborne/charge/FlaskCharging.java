@@ -34,9 +34,9 @@ import org.jetbrains.annotations.Nullable;
  *   <li>Every working equipped flask of the player ({@link EquippedFlasks#working}) gets the amount, kept at its highest
  *       number. Flasks in the inventory, invalid flasks and other players get nothing. One core for kills, boss hits and the
  *       API: {@link #grant}.</li>
- *   <li>What a kill gives (order of concept 9.7): {@code flaskborne:no_charges} (never) → data map
- *       {@code flaskborne:kill_charges} (the amount) → boss/miniboss tag → markers ({@link MobMarkers}, server option
- *       {@code charges.markers}) → monster/animal.</li>
+ *   <li>What a kill gives (order of concept 9.7, since phase 11): {@code flaskborne:no_charges} (never) → markers
+ *       ({@link MobMarkers}, server option {@code charges.markers}: always the boss or miniboss amount) → data map
+ *       {@code flaskborne:kill_charges} (the amount) → boss/miniboss tag → monster/animal.</li>
  *   <li>Normal kills (monsters and animals, also a type of the data map that is no boss or miniboss): at most
  *       {@code charges.maxPerSecondFromKills} per player in any 20 ticks (sliding window; a kill that would go beyond it
  *       gets only the rest). The cap is on the amount of the kill, before P6. Bosses and minibosses are not capped.</li>
@@ -90,7 +90,7 @@ public final class FlaskCharging {
 
     /**
      * What kind of victim this is for the charges; null = gives none (without the data map). Order: {@code
-     * flaskborne:no_charges} (never), boss tag, miniboss tag, markers (if {@code charges.markers} is on), monster
+     * flaskborne:no_charges} (never), markers (if {@code charges.markers} is on), boss tag, miniboss tag, monster
      * ({@code Enemy}, category MONSTER or {@code flaskborne:grants_charges}), animal ({@link #isAnimal}). A type in both tags
      * counts as a boss; an animal that is also an enemy (hoglin) counts as a monster.
      */
@@ -105,18 +105,15 @@ public final class FlaskCharging {
     /** {@link #classify} without the no_charges check. */
     @Nullable
     private static ChargeSource kind(LivingEntity victim) {
+        ChargeSource marked = markedKind(victim);
+        if (marked != null) {
+            return marked;
+        }
         EntityType<?> type = victim.getType();
         if (type.is(FlaskTags.BOSSES)) {
             return ChargeSource.BOSS_KILL;
         }
         if (type.is(FlaskTags.MINIBOSSES)) {
-            return ChargeSource.MINIBOSS_KILL;
-        }
-        MobMarkers.Kind marker = marker(victim);
-        if (marker == MobMarkers.Kind.BOSS) {
-            return ChargeSource.BOSS_KILL;
-        }
-        if (marker == MobMarkers.Kind.MINIBOSS) {
             return ChargeSource.MINIBOSS_KILL;
         }
         if (victim instanceof Enemy || type.getCategory() == MobCategory.MONSTER || type.is(FlaskTags.GRANTS_CHARGES)) {
@@ -134,16 +131,33 @@ public final class FlaskCharging {
         return FlaskborneServerConfig.markers() ? MobMarkers.of(victim) : null;
     }
 
+    /** Boss or miniboss kill by marker, null without a marker (or with {@code charges.markers} off). */
+    @Nullable
+    private static ChargeSource markedKind(LivingEntity victim) {
+        MobMarkers.Kind marker = marker(victim);
+        if (marker == MobMarkers.Kind.BOSS) {
+            return ChargeSource.BOSS_KILL;
+        }
+        return marker == MobMarkers.Kind.MINIBOSS ? ChargeSource.MINIBOSS_KILL : null;
+    }
+
     /**
-     * What killing this victim gives (order of concept 9.7), null = nothing. A type in the data map gives its amount; it
-     * counts as boss or miniboss if a tag or marker says so (no cap), else as a normal kill (capped), also when it would
-     * give nothing without the data map (e.g. a villager). A data map value of 0 gives nothing.
+     * What killing this victim gives (order of concept 9.7), null = nothing. A marked mob (Apotheosis invader or elite,
+     * Brutal Boss) always gives the boss or miniboss amount of the server config, also when its type is in the data map
+     * (user decision after phase 10). Otherwise a type in the data map gives its amount; it counts as boss or miniboss if
+     * a tag says so (no cap), else as a normal kill (capped), also when it would give nothing without the data map (e.g. a
+     * villager). A data map value of 0 gives nothing.
      */
     @Nullable
     public static KillCharge killCharge(LivingEntity victim) {
         EntityType<?> type = victim.getType();
         if (type.is(FlaskTags.NO_CHARGES)) {
             return null;
+        }
+        ChargeSource marked = markedKind(victim);
+        if (marked != null) {
+            return new KillCharge(marked, marked == ChargeSource.BOSS_KILL ? FlaskborneServerConfig.perBossKill()
+                    : FlaskborneServerConfig.perMinibossKill(), false);
         }
         Integer mapped = KillCharges.of(type);
         ChargeSource kind = kind(victim);

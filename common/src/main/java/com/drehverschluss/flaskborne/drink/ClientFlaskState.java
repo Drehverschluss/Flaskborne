@@ -6,8 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What the client knows about the running effects over time of its own player: end and duration per slot, as the
- * server sends them when an effect starts or ends. Phase 5 shows it at the slot (HUD, API); for now it is only kept.
+ * What the client knows about the running effects over time and the effect windows of its own player: end and duration
+ * per slot, as the server sends them when an effect or window starts or ends. Shown at the slot (HUD, API).
  */
 public final class ClientFlaskState {
     private static final Map<Integer, SlotTiming> TIMINGS = new ConcurrentHashMap<>();
@@ -22,11 +22,11 @@ public final class ClientFlaskState {
         }
     }
 
-    /** The running effect of a slot; null = none (or it already ended at this game time). */
+    /** The running effect and window of a slot; null = none (or both already ended at this game time). */
     @Nullable
     public static SlotTiming timing(int slot, long gameTime) {
         SlotTiming timing = TIMINGS.get(slot);
-        return timing == null || timing.remaining(gameTime) <= 0 ? null : timing;
+        return timing == null || !timing.active(gameTime) ? null : timing;
     }
 
     /** All known timings (also ones that already ran out but were not yet replaced). */

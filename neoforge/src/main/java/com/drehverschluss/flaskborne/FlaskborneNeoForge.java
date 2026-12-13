@@ -5,6 +5,7 @@ import com.drehverschluss.flaskborne.compat.apotheosis.ApotheosisMarker;
 import com.drehverschluss.flaskborne.compat.brutalbosses.BrutalBossesMarker;
 import com.drehverschluss.flaskborne.compat.raritycore.RarityCoreCompat;
 import com.drehverschluss.flaskborne.curios.FlaskCurio;
+import com.drehverschluss.flaskborne.event.FlaskAffixEvents;
 import com.drehverschluss.flaskborne.event.FlaskChargeEvents;
 import com.drehverschluss.flaskborne.event.FlaskDrinkEvents;
 import com.drehverschluss.flaskborne.event.FlaskServerEvents;
@@ -28,6 +29,7 @@ public class FlaskborneNeoForge {
         modEventBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(FlaskCurio::register));
         FlaskServerEvents.register();
         FlaskDrinkEvents.register();
+        FlaskAffixEvents.register();
         FlaskChargeEvents.register();
         FlaskborneCommand.register();
         if (Services.PLATFORM.isModLoaded("raritycore")) {

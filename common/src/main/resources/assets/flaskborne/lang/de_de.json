@@ -108,7 +108,7 @@
   "config.flaskborne.hud.chargeStyle": "Ladungen",
   "config.flaskborne.hud.chargeStyle.tooltip": "Füllstand: der leere Teil des Fläschchens ist grau. Schlucke: Zahl der Schlucke unten rechts. Balken: Balken am rechten Rand mit Marke bei einem Schluck. Ein Fläschchen, aus dem man nicht trinken kann, ist in jeder Form grau.",
   "config.flaskborne.hud.durationStyle": "Restdauer",
-  "config.flaskborne.hud.durationStyle.tooltip": "Restdauer einer laufenden Wirkung über Zeit: Balken unten im Platz, Zeit unter dem Platz oder nichts.",
+  "config.flaskborne.hud.durationStyle.tooltip": "Restdauer einer laufenden Wirkung über Zeit oder der Wirkung eines Suffixes nach einem Schluck (was später endet): Balken unten im Platz, Zeit unter dem Platz oder nichts.",
   "config.flaskborne.hud.keyHint": "Tastenhinweise",
   "config.flaskborne.hud.keyHint.tooltip": "Zeigt die Taste jedes Platzes in Kurzform darüber (Plätze 1 bis 5).",
   "config.flaskborne.hud.hideWithoutFlask": "Ohne Fläschchen ausblenden",

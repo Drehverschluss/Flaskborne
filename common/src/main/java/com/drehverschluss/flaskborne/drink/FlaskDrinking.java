@@ -23,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
  * and the rest over the duration, sound and particles. Every number comes from {@link FlaskStats} (quality and prefixes,
  * concept 9.3), read at the moment of the sip. Drinking at full life or mana is allowed (concept 3.2): the
  * charges are used and the effect runs anyway. With {@code flasks.onePerEffect} on, a flask whose effect a lower slot
- * already has counts as invalid ({@link EquippedFlasks#blockedByLowerSlot}).
+ * already has counts as invalid ({@link EquippedFlasks#blockedByLowerSlot}). A suffix that works opens or extends its
+ * effect window ({@link AffixWindows#onSip}).
  */
 public final class FlaskDrinking {
     private FlaskDrinking() {}
@@ -84,6 +85,8 @@ public final class FlaskDrinking {
             recoveries.add(player, effect, overTime, stats.durationTicks(), slot, key);
             RecoveryDisplay.onSip(player, recoveries, effect);
         }
+        // suffix: open or extend its effect window (concept 9.4)
+        AffixWindows.onSip(player, recoveries, stats, slot, lowLife || stats.instant());
         playEffects(player, effect);
         return DrinkResult.DRUNK;
     }

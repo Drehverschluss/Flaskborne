@@ -140,7 +140,7 @@ Equipped flasks get charges when their wearer kills something. Entity type tags 
 | `flaskborne:grants_charges` | empty | counts as a monster although it is none (`perKill`) |
 | `flaskborne:animals` | empty | counts as an animal although it is no `Animal` (for animals of mods) (`perAnimalKill`) |
 
-The order: `no_charges`, the data map `flaskborne:kill_charges` (below), boss tag, miniboss tag, markers (below), monster (`Enemy`, category `monster` or `grants_charges`), animal. Animals are every vanilla `Animal` (pig, cow, sheep, chicken, horse, fox, bee, goat, axolotl ...) and the tag `flaskborne:animals`, but never one with an owner (tamed wolves, cats, parrots, horses). An animal that is also a monster (hoglin) counts as a monster. Villagers, fish, squids and bats are no animals. `charges.perAnimalKill` (default 1, 0 = animals give nothing) counts into the cap `charges.maxPerSecondFromKills` like monsters.
+The order: `no_charges`, markers (below), the data map `flaskborne:kill_charges` (below), boss tag, miniboss tag, monster (`Enemy`, category `monster` or `grants_charges`), animal. Animals are every vanilla `Animal` (pig, cow, sheep, chicken, horse, fox, bee, goat, axolotl ...) and the tag `flaskborne:animals`, but never one with an owner (tamed wolves, cats, parrots, horses). An animal that is also a monster (hoglin) counts as a monster. Villagers, fish, squids and bats are no animals. `charges.perAnimalKill` (default 1, 0 = animals give nothing) counts into the cap `charges.maxPerSecondFromKills` like monsters.
 
 ### Charges per mob type: data map `flaskborne:kill_charges`
 
@@ -157,7 +157,7 @@ The order: `no_charges`, the data map `flaskborne:kill_charges` (below), boss ta
 
 - `charges`: 0 to 10000 per kill; 0 = this type gives nothing.
 - It works like every NeoForge data map: files of several packs add up, a pack higher in the list wins for the same type, `"remove": ["minecraft:husk"]` takes entries of lower packs out, `"replace": true` drops everything of the lower packs. KubeJS loads `kubejs/data/` as a data pack, so the same file works there.
-- The data map comes right after `flaskborne:no_charges`: a type in `no_charges` still gives nothing, a type in the data map gives its value even if it is in the boss or miniboss tag (or is a marked boss, below) or no monster at all (a villager with an entry gives its value).
+- The data map comes after `flaskborne:no_charges` and the markers: a type in `no_charges` still gives nothing, a marked boss or elite (below) always gives `perBossKill` or `perMinibossKill`, and a type in the data map gives its value even if it is in the boss or miniboss tag or no monster at all (a villager with an entry gives its value).
 - Whether the cap per second applies still depends on what the mob is: a boss or miniboss (by tag or marker) is never capped, everything else counts into `charges.maxPerSecondFromKills`. Boss hits stay at `perBossHit`.
 - Server only; the mod ships no file of its own. Example for Renegades (10 charges per kill instead of the 15 of a miniboss): the ten classes `renegades:warrior`, `rogue`, `paladin`, `archer`, `wizard`, `priest`, `elemental_wizard`, `berserker`, `bard` and `forcemaster` with `{ "charges": 10 }`; take them out of `flaskborne:minibosses` if you put them there before.
 
@@ -171,7 +171,7 @@ The order: `no_charges`, the data map `flaskborne:kill_charges` (below), boss ta
 | Apotheosis | elites (`apoth.miniboss`) | miniboss: `perMinibossKill` |
 | Brutal Bosses | every Brutal Boss | boss: `perBossKill` and `perBossHit` |
 
-Markers come after the tags (a marked mob whose type is in `flaskborne:bosses` is a boss anyway) and after the data map (a marked skeleton gets the data map value of skeletons, if there is one). `charges.markers` in `config/flaskborne/server.json` (default `true`, `/flaskborne reload`) switches them off: those mobs then count like the mob they are. If Brutal Bosses changes its code, the log shows one WARN line and its bosses count as normal mobs.
+Markers come right after `flaskborne:no_charges`, before the data map and the tags: an Apotheosis invader or a Brutal Boss always gives the boss charges (`perBossKill`, and `perBossHit` for hits), an Apotheosis elite the miniboss charges (`perMinibossKill`), also when its mob type is in the data map (an invader skeleton gives 30, not the data map value of skeletons). `charges.markers` in `config/flaskborne/server.json` (default `true`, `/flaskborne reload`) switches them off: those mobs then count like the mob they are. If Brutal Bosses changes its code, the log shows one WARN line and its bosses count as normal mobs.
 
 ## Chest loot
 
@@ -259,7 +259,7 @@ Lootr (one inventory per player) works as it is: every player's inventory is rol
 
 *Version 0.2.0 (in development).* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
 
-> In this version the prefixes work (recovery and charges). The suffixes, the smithing recipe and where templates drop come in the next steps of 0.2.0.
+> In this version the prefixes (recovery and charges) and the suffixes (effect window) work. The smithing recipe and where templates drop come in the next steps of 0.2.0.
 
 ### An affix
 
@@ -310,12 +310,27 @@ One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
 | `flaskborne:charge_gain` | prefix | percent more charges from kills | – | charges from kills and boss hits × (1 + value / 100) for this flask, a fraction as a chance for one more; after the cap per second, not for charges from the API |
 | `flaskborne:charge_regen` | prefix | charges per minute | – | charges on its own while equipped and working (not when full) |
 | `flaskborne:low_life_instant` | prefix | – | `threshold` (share of max life, above 0 and below 1, e.g. `0.35`), `amount_penalty` (percent) | if life / max life is below the threshold at the moment of the sip, the whole sip comes at once, × (1 − penalty / 100) |
-| `flaskborne:cleanse` | suffix | – | `cleanse` (mob effect tag, `#ns:path`), `immune` (default `true`) | removes the effects of the tag; with `immune` no new ones during the window |
-| `flaskborne:extinguish` | suffix | – | – | puts out fire, no burning during the window |
+| `flaskborne:cleanse` | suffix | – | `cleanse` (mob effect tag, `#ns:path`), `immune` (default `true`) | removes the effects of the tag at the sip; with `immune` no new ones during the window |
+| `flaskborne:extinguish` | suffix | – | – | puts out fire during the window, no burning; damage of fire blocks and lava stays |
 | `flaskborne:attribute` | suffix | the bonus | `attribute` (attribute id), `operation` (`add_value`, `add_multiplied_base`, `add_multiplied_total`), `scale` (default `0.01`) | an attribute bonus during the window: modifier amount = value × `scale` (so `10` is +10 % or +0.1). For a flat amount (+2 armor) use `"scale": 1` |
-| `flaskborne:damage_reduction` | suffix | percent less damage | `exclude` (damage type tag, default `#minecraft:bypasses_invulnerability`) | less damage taken during the window |
+| `flaskborne:damage_reduction` | suffix | percent less damage | `exclude` (damage type tag, default `#minecraft:bypasses_invulnerability`) | damage taken during the window × (1 − value / 100), except the damage types of `exclude` |
 
 Attribute ids in Minecraft 1.21.1 carry `generic.`: `minecraft:generic.movement_speed`, `minecraft:generic.armor`, `minecraft:generic.knockback_resistance`, `minecraft:generic.attack_damage` and so on. Attributes of other mods work the same way (for example a spell power attribute on mana flasks with `"applies_to": {"effects": ["flaskborne:mana"]}`).
+
+### How suffixes work: the effect window
+
+A suffix acts in a short **effect window** after each sip from its flask, for life and mana flasks alike:
+
+- **Length:** the duration of the part over time of this sip (5 s for the mod's flasks; shorter with Quickened). A sip that is instant as a whole (a vial, or a sip that Desperate made instant) opens the window for `affixes.instantWindowTicks` ticks of the server config (`config/flaskborne/server.json`, default `100` = 5 s, range 1–1200, `/flaskborne reload`).
+- **One window per suffix:** a new sip with the same suffix (also from the other slot) ends the window at the later of both ends, and the higher of both values counts; values never add up. Different suffixes run side by side.
+- **Ends** at the end of its time, on death, on logout and when the server stops (nothing is saved). A dimension change changes nothing; leaving the End keeps it.
+- **What the types do in the window:**
+  - `cleanse`: at the sip every effect of the tag is removed (a mod that protects an effect from removal keeps it). With `immune`, effects of the tag are refused while the window is open, whatever applies them (commands, potions, mobs, spells of other mods). Effects outside the tag arrive as usual.
+  - `extinguish`: fire goes out within a tick, so burning does no damage and the flames vanish. Standing in fire or lava still hurts.
+  - `damage_reduction`: works on the damage after armor and enchantments (and after the damage formulas of other mods). Different suffixes of this type multiply.
+  - `attribute`: a temporary attribute modifier with the id `flaskborne:affix_window/<namespace>/<path>` of the suffix, only while the window is open. It is never saved: nothing is left after the window, a death, a relog or a server restart. A new sip with a higher value replaces it. Other mods that list attributes (for example Gearscope) show the bonus during the window, like the bonus of a potion.
+- **What a suffix does not need:** code. Every affix of these four types works the same way, also an affix of a pack (for example `attribute` with a spell power attribute).
+- **HUD:** the remaining-time bar at a slot shows the later end of the recovery over time and the window, so a vial with a suffix shows a bar too.
 
 ### The affixes Flaskborne ships (`data/flaskborne/flaskborne/affix/`)
 

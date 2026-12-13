@@ -108,7 +108,7 @@
   "config.flaskborne.hud.chargeStyle": "Charges",
   "config.flaskborne.hud.chargeStyle.tooltip": "Fill: the empty part of the flask is grey. Sips: number of sips bottom right. Bar: bar at the right edge with a mark at one sip. A flask that cannot be drunk is grey in every style.",
   "config.flaskborne.hud.durationStyle": "Remaining time",
-  "config.flaskborne.hud.durationStyle.tooltip": "Remaining time of a running effect over time: bar at the bottom of the slot, time below the slot, or nothing.",
+  "config.flaskborne.hud.durationStyle.tooltip": "Remaining time of a running effect over time or of the effect of a suffix after a sip (the one that ends later): bar at the bottom of the slot, time below the slot, or nothing.",
   "config.flaskborne.hud.keyHint": "Key hints",
   "config.flaskborne.hud.keyHint.tooltip": "Shows the key of each slot above it in short form (slots 1 to 5).",
   "config.flaskborne.hud.hideWithoutFlask": "Hide without flask",

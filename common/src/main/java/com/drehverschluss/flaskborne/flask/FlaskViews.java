@@ -20,8 +20,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Builds the {@link FlaskView} of a slot from {@link FlaskStats}: the one calculation behind the API and Flaskborne's own HUD. The running
- * effect comes from the server's list on the server and from {@link ClientFlaskState} on the client (only the local
- * player's; for other players a client knows no running effect).
+ * effect and the effect window come from the server's list on the server and from {@link ClientFlaskState} on the client
+ * (only the local player's; for other players a client knows none).
  */
 public final class FlaskViews {
     private FlaskViews() {}
@@ -46,12 +46,14 @@ public final class FlaskViews {
         SlotTiming timing = timing(player, slot);
         long gameTime = player.level().getGameTime();
         int remaining = timing == null ? 0 : (int) Math.min(Integer.MAX_VALUE, timing.remaining(gameTime));
-        int total = timing == null ? 0 : timing.totalTicks();
-        float share = timing == null ? 0f : timing.remainingShare(gameTime);
+        int total = remaining <= 0 ? 0 : timing.totalTicks();
+        float share = remaining <= 0 ? 0f : timing.remainingShare(gameTime);
+        int windowRemaining = timing == null ? 0 : (int) Math.min(Integer.MAX_VALUE, timing.windowRemaining(gameTime));
+        int windowTotal = windowRemaining <= 0 ? 0 : timing.windowTicks();
         List<FlaskAffixView> affixes = stats == null ? List.of() : affixViews(stats, player);
         if (def == null || effect == null || !effect.available()) {
             return new FlaskView(slot, stack, false, id, null, 0, 0, 0, 0, false, false, remaining > 0, remaining, total, share,
-                    0, 0f, 0, 0f, affixes);
+                    0, 0f, 0, 0f, affixes, windowRemaining, windowTotal);
         }
         int charges = Flasks.charges(stack, stats);
         boolean blocked = EquippedFlasks.blockedByLowerSlot(player, slot, def);
@@ -59,7 +61,7 @@ public final class FlaskViews {
         double amount = stats.amount(Flasks.maximum(def, player));
         return new FlaskView(slot, stack, true, id, def.effect(), effect.color(), charges, stats.maxCharges(),
                 stats.chargesPerUse(), drinkable, blocked, remaining > 0, remaining, total, share, amount,
-                (float) stats.amountPercent(), stats.durationTicks(), stats.instantShare(), affixes);
+                (float) stats.amountPercent(), stats.durationTicks(), stats.instantShare(), affixes, windowRemaining, windowTotal);
     }
 
     /** The affixes of the flask for the API: value, the tooltip line and its color, and whether it works. */
@@ -86,7 +88,7 @@ public final class FlaskViews {
     private static SlotTiming timing(Player player, int slot) {
         if (player instanceof ServerPlayer serverPlayer) {
             SlotTiming timing = FlaskRecoveries.of(serverPlayer).timings().get(slot);
-            return timing != null && timing.remaining(player.level().getGameTime()) > 0 ? timing : null;
+            return timing != null && timing.active(player.level().getGameTime()) ? timing : null;
         }
         if (player.level().isClientSide() && player.isLocalPlayer()) {
             return ClientFlaskState.timing(slot, player.level().getGameTime());

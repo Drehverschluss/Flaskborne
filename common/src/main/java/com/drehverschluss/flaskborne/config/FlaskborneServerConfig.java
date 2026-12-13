@@ -56,6 +56,12 @@ public final class FlaskborneServerConfig {
     public static final ConfigKey.Int PARTICLES = new ConfigKey.Int(DRINK, "particles", 6, 0, 100,
             "Particles of one sip in the color of the effect, seen by everyone around. 0 = none.");
 
+    public static final String AFFIXES = "affixes";
+    public static final ConfigKey.Int INSTANT_WINDOW_TICKS = new ConfigKey.Int(AFFIXES, "instantWindowTicks", 100, 1, 1200,
+            "Length of the effect window of a suffix after a sip that is instant as a whole (a vial, or a flask whose sip",
+            "the Desperate prefix made instant), in ticks (20 ticks = 1 s). A sip over time opens the window for the",
+            "duration of its part over time.");
+
     public static final String DISPLAY = "display";
     public static final ConfigKey.Bool MOB_EFFECT = new ConfigKey.Bool(DISPLAY, "mobEffect", true,
             "true: while an effect over time runs, the player has a status effect without any effect of its own",
@@ -74,10 +80,11 @@ public final class FlaskborneServerConfig {
                     new ConfigSpec.Section(FLASKS, "Flasks on death and respawn, and equipping."),
                     new ConfigSpec.Section(RECOVERY, "Effects over time (the part of a sip that is not instant)."),
                     new ConfigSpec.Section(DRINK, "Drinking."),
+                    new ConfigSpec.Section(AFFIXES, "Affixes of the flasks."),
                     new ConfigSpec.Section(DISPLAY, "What other players and mods can see of a running flask.")),
             List.of(PER_KILL, PER_ANIMAL_KILL, PER_MINIBOSS_KILL, PER_BOSS_KILL, PER_BOSS_HIT, BOSS_HIT_COOLDOWN_TICKS,
                     MAX_PER_SECOND_FROM_KILLS, FAKE_PLAYERS, MARKERS, REFILL_ON_RESPAWN, KEEP_ON_DEATH, ONE_PER_EFFECT,
-                    STEP_TICKS, MAX_ENTRIES, PARTICLES, MOB_EFFECT));
+                    STEP_TICKS, MAX_ENTRIES, PARTICLES, INSTANT_WINDOW_TICKS, MOB_EFFECT));
 
     private static final JsonConfigFile FILE = new JsonConfigFile(SPEC);
 
@@ -151,6 +158,10 @@ public final class FlaskborneServerConfig {
 
     public static int particles() {
         return values.get(PARTICLES);
+    }
+
+    public static int instantWindowTicks() {
+        return values.get(INSTANT_WINDOW_TICKS);
     }
 
     public static boolean mobEffect() {

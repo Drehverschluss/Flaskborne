@@ -24,8 +24,9 @@ import org.jetbrains.annotations.Nullable;
  * @param drinkable             a key press would drink now: valid, not blocked, enough charges
  * @param blockedByOnePerEffect the server option "at most one flask per effect" is on and a lower slot holds a flask
  *                              with the same effect, so this one does nothing
- * @param effectActive          an effect over time of this slot is running
- * @param remainingTicks        ticks until the effect of this slot that ends last is over (0 if none)
+ * @param effectActive          an effect over time of this slot is running (the effect window of a suffix does not count
+ *                              here, see {@link #windowActive()} and {@link #timerActive()})
+ * @param remainingTicks        ticks until the effect over time of this slot that ends last is over (0 if none)
  * @param totalTicks            full duration of that sip in ticks (0 if none)
  * @param remainingShare        {@code remainingTicks / totalTicks}, 1 = just started, 0 = none
  * @param amount                what one sip would restore now, quality and affixes included: the fixed part plus the share
@@ -39,23 +40,28 @@ import org.jetbrains.annotations.Nullable;
  * @param instantShare          share of a sip that comes at once, 0 to 1, affixes included (1 for an instant flask, 0 if not
  *                              valid). New in 0.2.0
  * @param affixes               the affixes on the flask, prefix first (empty without affixes). New in 0.2.0
+ * @param windowRemainingTicks  ticks until the effect window of a suffix opened by a sip from this slot is over (0 if none
+ *                              is open). A sip opens the window for the duration of its part over time, an instant sip for
+ *                              a time the server sets; the suffix acts only while it is open. New in 0.2.0
+ * @param windowTotalTicks      full length of that window in ticks (0 if none). New in 0.2.0
  */
 @ApiStatus.Experimental
 public record FlaskView(int slot, ItemStack stack, boolean valid, @Nullable ResourceLocation definition,
                         @Nullable ResourceLocation effect, int effectColor, int charges, int maxCharges, int chargesPerUse,
                         boolean drinkable, boolean blockedByOnePerEffect, boolean effectActive, int remainingTicks,
                         int totalTicks, float remainingShare, double amount, float amountPercent, int durationTicks,
-                        float instantShare, List<FlaskAffixView> affixes) {
+                        float instantShare, List<FlaskAffixView> affixes, int windowRemainingTicks, int windowTotalTicks) {
     /** No slot, or a slot without a stack. */
     public static final FlaskView EMPTY = new FlaskView(-1, ItemStack.EMPTY, false, null, null, 0, 0, 0, 0, false, false,
-            false, 0, 0, 0f, 0, 0f, 0, 0f, List.of());
+            false, 0, 0, 0f, 0, 0f, 0, 0f, List.of(), 0, 0);
 
     public FlaskView {
         affixes = List.copyOf(affixes);
     }
 
     /**
-     * The constructor of 0.1.0 (kept for code built against it): duration, instant share and affixes unknown (0, 0, none).
+     * The constructor of 0.1.0 (kept for code built against it): duration, instant share, affixes and window unknown (0, 0,
+     * none, none).
      */
     public FlaskView(int slot, ItemStack stack, boolean valid, @Nullable ResourceLocation definition,
                      @Nullable ResourceLocation effect, int effectColor, int charges, int maxCharges, int chargesPerUse,
@@ -63,7 +69,7 @@ public record FlaskView(int slot, ItemStack stack, boolean valid, @Nullable Reso
                      int totalTicks, float remainingShare, double amount, float amountPercent) {
         this(slot, stack, valid, definition, effect, effectColor, charges, maxCharges, chargesPerUse, drinkable,
                 blockedByOnePerEffect, effectActive, remainingTicks, totalTicks, remainingShare, amount, amountPercent, 0, 0f,
-                List.of());
+                List.of(), 0, 0);
     }
 
     /** Nothing in the slot (or no such slot). */
@@ -84,6 +90,37 @@ public record FlaskView(int slot, ItemStack stack, boolean valid, @Nullable Reso
     /** Enough charges for one sip, whether or not the flask is blocked. */
     public boolean enoughCharges() {
         return valid && charges >= chargesPerUse;
+    }
+
+    /** An effect window of a suffix opened from this slot is open (new in 0.2.0). */
+    public boolean windowActive() {
+        return windowRemainingTicks > 0;
+    }
+
+    /** {@code windowRemainingTicks / windowTotalTicks}, 1 = just opened, 0 = none (new in 0.2.0). */
+    public float windowRemainingShare() {
+        return windowTotalTicks <= 0 ? 0f : Math.min(1f, windowRemainingTicks / (float) windowTotalTicks);
+    }
+
+    /**
+     * Effect over time or effect window of this slot running: what Flaskborne's own HUD shows as remaining time (new in
+     * 0.2.0).
+     */
+    public boolean timerActive() {
+        return effectActive || windowActive();
+    }
+
+    /** Ticks until the later of effect over time and effect window ends (0 if neither runs; new in 0.2.0). */
+    public int timerRemainingTicks() {
+        return Math.max(remainingTicks, windowRemainingTicks);
+    }
+
+    /**
+     * Share still to come of the one that ends later, effect over time or effect window (the bar of Flaskborne's own HUD;
+     * 0 if neither runs; new in 0.2.0).
+     */
+    public float timerRemainingShare() {
+        return windowRemainingTicks > remainingTicks ? windowRemainingShare() : remainingShare;
     }
 
     /** The prefix of the flask, if it has one (new in 0.2.0). */

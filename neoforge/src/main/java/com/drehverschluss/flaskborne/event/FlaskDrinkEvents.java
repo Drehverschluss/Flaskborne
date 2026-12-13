@@ -1,5 +1,7 @@
 package com.drehverschluss.flaskborne.event;
 
+import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.drink.AffixWindows;
 import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
 import com.drehverschluss.flaskborne.drink.RecoveryDisplay;
 import com.drehverschluss.flaskborne.drink.SlotTiming;
@@ -14,16 +16,20 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * The running effects over time (data attachment {@code flaskborne:recoveries}, server only):
+ * The running effects over time and the effect windows of the suffixes (data attachment {@code flaskborne:recoveries},
+ * server only):
  * <ul>
- *   <li>tick in {@code PlayerTickEvent.Post} on the server;</li>
- *   <li>death: everything ends (the attachment has no copyOnDeath, so nothing heals after the respawn);</li>
+ *   <li>tick in {@code PlayerTickEvent.Post} on the server (also ends windows and puts out fire, {@link AffixWindows});</li>
+ *   <li>death: everything ends (the attachment has no copyOnDeath, so nothing heals after the respawn), the attribute
+ *       modifiers of the windows are taken off;</li>
  *   <li>logout: nothing is saved (no serializer);</li>
  *   <li>display effect ({@link RecoveryDisplay}): set by a sip, shortened or removed with the timings, removed on login;</li>
  *   <li>dimension change: same player object in NeoForge 21.1 ({@code ServerPlayer.changeDimension}), the effects go
  *       on. Only leaving the End through the exit portal makes a new player object ({@code PlayerList.respawn}, clone
- *       without death): NeoForge copies only attachments with a serializer, so the list is copied here.</li>
+ *       without death): NeoForge copies only attachments with a serializer, so the list is copied here, and the attribute
+ *       modifiers of the windows (transient, not copied by vanilla) are set again on the new player.</li>
  * </ul>
+ * The listeners catch their own errors: a problem with one player never breaks the tick or death of others.
  */
 public final class FlaskDrinkEvents {
     private FlaskDrinkEvents() {}
@@ -32,22 +38,39 @@ public final class FlaskDrinkEvents {
         FlaskRecoveries.setAccess(player -> player.getData(FlaskborneRegistries.RECOVERIES));
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, e -> {
             if (e.getEntity() instanceof ServerPlayer player && player.hasData(FlaskborneRegistries.RECOVERIES)) {
-                tick(player, player.getData(FlaskborneRegistries.RECOVERIES));
+                try {
+                    tick(player, player.getData(FlaskborneRegistries.RECOVERIES));
+                } catch (RuntimeException ex) {
+                    Constants.LOG.error("Flaskborne: tick of the running flask effects of {} failed",
+                            player.getGameProfile().getName(), ex);
+                }
             }
         });
         // lowest and not when cancelled: a mod that saves the player from death keeps the effects running
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer player && player.hasData(FlaskborneRegistries.RECOVERIES)) {
-                FlaskRecoveries recoveries = player.getData(FlaskborneRegistries.RECOVERIES);
-                recoveries.clear();
-                sendTimingsIfChanged(player, recoveries);
+                try {
+                    FlaskRecoveries recoveries = player.getData(FlaskborneRegistries.RECOVERIES);
+                    AffixWindows.clear(player, recoveries);
+                    recoveries.clear();
+                    sendTimingsIfChanged(player, recoveries);
+                } catch (RuntimeException ex) {
+                    Constants.LOG.error("Flaskborne: ending the flask effects of {} on death failed",
+                            player.getGameProfile().getName(), ex);
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.Clone.class, e -> {
             if (!e.isWasDeath() && e.getEntity() instanceof ServerPlayer player
                     && e.getOriginal().hasData(FlaskborneRegistries.RECOVERIES)) {
-                player.getData(FlaskborneRegistries.RECOVERIES)
-                        .copyFrom(e.getOriginal().getData(FlaskborneRegistries.RECOVERIES));
+                try {
+                    FlaskRecoveries recoveries = player.getData(FlaskborneRegistries.RECOVERIES);
+                    recoveries.copyFrom(e.getOriginal().getData(FlaskborneRegistries.RECOVERIES));
+                    AffixWindows.reapply(player, recoveries);
+                } catch (RuntimeException ex) {
+                    Constants.LOG.error("Flaskborne: copying the flask effects of {} failed",
+                            player.getGameProfile().getName(), ex);
+                }
             }
         });
     }
@@ -57,11 +80,14 @@ public final class FlaskDrinkEvents {
             return;
         }
         if (player.isDeadOrDying()) {
+            AffixWindows.clear(player, recoveries);
             recoveries.clear();
             sendTimingsIfChanged(player, recoveries);
             return;
         }
-        if (recoveries.tick(player)) {
+        boolean ended = recoveries.tick(player);
+        ended |= AffixWindows.tick(player, recoveries);
+        if (ended) {
             sendTimingsIfChanged(player, recoveries);
         }
     }

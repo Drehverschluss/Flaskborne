@@ -103,7 +103,7 @@ public final class FlaskHudRenderer {
             if (style.charges() == ChargeStyle.BAR) {
                 chargeBar(g, view, ix, iy, durationBar);
             }
-            if (durationBar && view.effectActive()) {
+            if (durationBar && view.timerActive()) {
                 durationBar(g, view, ix, iy);
             }
             g.flush();
@@ -181,11 +181,11 @@ public final class FlaskHudRenderer {
         }
     }
 
-    /** Duration BAR: 16 x 2 over the two lowest rows, dark ground, the colour shrinks from the right. */
+    /** Duration BAR: 16 x 2 over the two lowest rows, dark ground, the colour shrinks from the right (later end of effect over time and window). */
     private static void durationBar(GuiGraphics g, FlaskView view, int ix, int iy) {
         int top = iy + 14;
         g.fill(ix, top, ix + 16, top + 2, BAR_GROUND);
-        int width = Mth.clamp(Mth.ceil(16 * view.remainingShare()), 1, 16);
+        int width = Mth.clamp(Mth.ceil(16 * view.timerRemainingShare()), 1, 16);
         g.fill(ix, top, ix + width, top + 2, 0xFF000000 | view.effectColor());
     }
 
@@ -200,8 +200,8 @@ public final class FlaskHudRenderer {
         if (!view.valid()) {
             return;
         }
-        if (style.duration() == DurationStyle.TEXT && view.effectActive()) {
-            String time = time(view.remainingTicks());
+        if (style.duration() == DurationStyle.TEXT && view.timerActive()) {
+            String time = time(view.timerRemainingTicks());
             int w = PixelFont.width(time);
             PixelFont.draw(g, time, sx + (size - w) / 2, sy + size + 2, TEXT);
         }

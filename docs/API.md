@@ -25,10 +25,14 @@ This is the API for HUD mods that want to draw the flask slots themselves, for e
 | `instantShare` | share of a sip that comes at once, 0 to 1, affixes included (1 for an instant flask) |
 | `affixes` | the affixes on the flask as `FlaskAffixView`, prefix first (empty without affixes) |
 | `prefix()`, `suffix()` | the affix of one slot as `Optional<FlaskAffixView>` |
+| `windowRemainingTicks` | ticks until the effect window of a suffix opened by a sip from this slot is over (0 if none is open). The suffix acts only while its window is open: after a sip for the duration of its part over time, after an instant sip for a time the server sets (`affixes.instantWindowTicks`) |
+| `windowTotalTicks` | full length of that window in ticks (0 if none) |
+| `windowActive()`, `windowRemainingShare()` | the window is open; its share still to come, 1 = just opened |
+| `timerActive()`, `timerRemainingTicks()`, `timerRemainingShare()` | the later of effect over time and window, what Flaskborne's own HUD shows as remaining time (so a vial with a suffix shows a bar too) |
 
-`FlaskAffixView` has `slot` (`PREFIX` or `SUFFIX`), `id` (`flaskborne:generous`), `value` (the rolled value as the tooltip shows it, 14 for "+14% amount recovered"; NaN for an affix without a value), `text` (the tooltip line as a `Component`), `color` (RGB of that line: the player's prefix or suffix color, or the affix's own color) and `active` (false for an affix that does nothing: removed by a data pack, invalid, or not fitting the flask; `text` is the red line then). The suffix window comes with the suffixes later in 0.2.0. The 0.1.0 constructor of `FlaskView` still exists (the new values are 0 and empty there).
+`FlaskAffixView` has `slot` (`PREFIX` or `SUFFIX`), `id` (`flaskborne:generous`), `value` (the rolled value as the tooltip shows it, 14 for "+14% amount recovered"; NaN for an affix without a value), `text` (the tooltip line as a `Component`), `color` (RGB of that line: the player's prefix or suffix color, or the affix's own color) and `active` (false for an affix that does nothing: removed by a data pack, invalid, or not fitting the flask; `text` is the red line then). `effectActive`, `remainingTicks`, `totalTicks` and `remainingShare` stay about the effect over time only, as in 0.1.0; the window has its own fields. The 0.1.0 constructor of `FlaskView` still exists (the new values are 0 and empty there).
 
-On a client the slot data is about the local player, and a client only knows the running effect of the local player (`effectActive` is false for other players). On the server the running effect comes from the server's own list.
+On a client the slot data is about the local player, and a client only knows the running effect and window of the local player (`effectActive` and `windowActive()` are false for other players). On the server both come from the server's own list.
 
 ## How to use it in a HUD mod
 
@@ -48,7 +52,7 @@ On a client the slot data is about the local player, and a client only knows the
    ```
 
 4. **Give it back** whenever your HUD is off or your integration failed, but only if `getExternalFlaskDisplay()` is still your id. The id stays set until it is changed or the game is closed, also across worlds and servers.
-5. **Draw** with `getSlotCount` and `getSlot` every frame. Grey a slot when `drinkable` is false, show `remainingShare` as the remaining time of a running effect, and use `getShortKeyLabel` for the key hints. `addFeedbackListener` tells you when a key press did nothing, if you want to flash the slot.
+5. **Draw** with `getSlotCount` and `getSlot` every frame. Grey a slot when `drinkable` is false, show `remainingShare` as the remaining time of a running effect (or `timerRemainingShare()` to include the effect window of a suffix, as Flaskborne's own HUD does), and use `getShortKeyLabel` for the key hints. `addFeedbackListener` tells you when a key press did nothing, if you want to flash the slot.
 
 ## Giving charges
 
