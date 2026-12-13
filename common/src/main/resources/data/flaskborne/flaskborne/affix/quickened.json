@@ -1,0 +1,14 @@
+{
+  "slot": "prefix",
+  "type": "flaskborne:recovery_rate",
+  "min": 25,
+  "max": 50,
+  "step": 1,
+  "weight": 100,
+  "applies_to": {
+    "variants": [
+      "overtime"
+    ]
+  },
+  "color": "#5FD3E0"
+}

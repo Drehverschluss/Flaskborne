@@ -1,0 +1,9 @@
+{
+  "slot": "prefix",
+  "type": "flaskborne:charge_regen",
+  "min": 10,
+  "max": 20,
+  "step": 1,
+  "weight": 60,
+  "color": "#5A9CF0"
+}

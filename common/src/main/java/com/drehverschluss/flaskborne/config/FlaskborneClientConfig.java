@@ -6,8 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client config of Flaskborne ({@code config/flaskborne/client.json}): the flask HUD, the display effect icon and the
- * "empty" sound. Read when the client starts; the config screen and the layout editor change the values at once
+ * Client config of Flaskborne ({@code config/flaskborne/client.json}): the flask HUD, the display effect icon, the
+ * "empty" sound and the affixes in flask names. Read when the client starts; the config screen and the layout editor change the values at once
  * ({@link #preview}) and write the file when they close ({@link #save}). Same file rules as {@code server.json}.
  */
 public final class FlaskborneClientConfig {
@@ -44,6 +44,11 @@ public final class FlaskborneClientConfig {
     public static final ConfigKey.Bool EMPTY_SLOT = new ConfigKey.Bool(SOUND, "emptySlot", true,
             "true: a dull sound when a key finds no flask, too few charges or an unknown flask.");
 
+    public static final String TOOLTIP = "tooltip";
+    public static final ConfigKey.Bool AFFIXES_IN_NAME = new ConfigKey.Bool(TOOLTIP, "affixesInName", true,
+            "true: the name of a flask shows its affixes (\"Generous Gilded Life Flask of Clean Blood\"). false: only the",
+            "flask's own name; the affixes stay in the tooltip. Only this client; a name set in an anvil always stays.");
+
     public static final ConfigSpec SPEC = new ConfigSpec("client",
             List.of("Flaskborne - client settings. Read when the game starts; the settings screen (mod list, Flaskborne, Config)",
                     "changes them at once and writes this file when it closes.",
@@ -51,9 +56,10 @@ public final class FlaskborneClientConfig {
                     "client.json.bak. Missing keys are added with their default, unknown keys are removed."),
             List.of(new ConfigSpec.Section(HUD, "The flask slots in the HUD."),
                     new ConfigSpec.Section(EFFECT, "The status effect of a running flask."),
-                    new ConfigSpec.Section(SOUND, "Sounds.")),
+                    new ConfigSpec.Section(SOUND, "Sounds."),
+                    new ConfigSpec.Section(TOOLTIP, "Names and tooltips of flasks.")),
             List.of(ENABLED, ANCHOR, OFFSET_X, OFFSET_Y, FRAME_STYLE, CHARGE_STYLE, DURATION_STYLE, KEY_HINT, HIDE_WITHOUT_FLASK,
-                    SHOW_ICON, EMPTY_SLOT));
+                    SHOW_ICON, EMPTY_SLOT, AFFIXES_IN_NAME));
 
     private static final JsonConfigFile FILE = new JsonConfigFile(SPEC);
     private static final List<Runnable> CHANGE_LISTENERS = new ArrayList<>();
@@ -111,6 +117,10 @@ public final class FlaskborneClientConfig {
 
     public static boolean emptySlotSound() {
         return values.get(EMPTY_SLOT);
+    }
+
+    public static boolean affixesInName() {
+        return values.get(AFFIXES_IN_NAME);
     }
 
     /** All values in effect. */

@@ -1,0 +1,8 @@
+{
+  "slot": "suffix",
+  "type": "flaskborne:cleanse",
+  "cleanse": "#flaskborne:cleanse/sight",
+  "immune": true,
+  "weight": 100,
+  "color": "#F2EDA0"
+}

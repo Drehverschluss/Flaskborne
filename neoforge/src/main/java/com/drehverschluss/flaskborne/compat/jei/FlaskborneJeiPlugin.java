@@ -1,6 +1,9 @@
 package com.drehverschluss.flaskborne.compat.jei;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixDefinition;
+import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
+import com.drehverschluss.flaskborne.affix.AffixTemplates;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.Flasks;
@@ -16,6 +19,7 @@ import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.category.extensions.vanilla.smithing.ISmithingCategoryExtension;
+import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
@@ -45,7 +49,8 @@ import org.jetbrains.annotations.Nullable;
  *       itself depends on the flask, JEI cannot draw it, so it is hidden and the examples stand in for it),</li>
  *   <li>the quality recipe in the smithing category with an empty template slot (JEI only shows it with an extension,
  *       phase 1 report 8),</li>
- *   <li>an info page on every flask: where higher tiers come from.</li>
+ *   <li>an info page on every flask: where higher tiers come from,</li>
+ *   <li>one entry per affix template affix (the roll is no subtype), the drawable affixes as extra entries.</li>
  * </ul>
  * Shards to bead and the furnace are normal recipes that JEI shows by itself.
  */
@@ -75,6 +80,30 @@ public class FlaskborneJeiPlugin implements IModPlugin {
                 return key == null ? "" : key.location().toString();
             }
         });
+        // templates: one subtype per affix; the roll is not part of it (phase 8 report 1.3)
+        registration.registerSubtypeInterpreter(AffixTemplates.item(), new ISubtypeInterpreter<ItemStack>() {
+            @Override
+            @Nullable
+            public Object getSubtypeData(ItemStack stack, UidContext context) {
+                return AffixTemplateItem.affixKey(stack);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+                ResourceKey<AffixDefinition> key = AffixTemplateItem.affixKey(stack);
+                return key == null ? "" : key.location().toString();
+            }
+        });
+    }
+
+    /** One template (not rolled) per drawable affix: weight 0 and invalid affixes are left out. */
+    @Override
+    public void registerExtraIngredients(IExtraIngredientRegistration registration) {
+        RegistryAccess registries = registries();
+        if (registries != null) {
+            registration.addExtraItemStacks(AffixTemplates.allTemplates(registries));
+        }
     }
 
     @Override

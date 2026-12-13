@@ -1,0 +1,11 @@
+{
+  "slot": "suffix",
+  "type": "flaskborne:attribute",
+  "attribute": "minecraft:generic.movement_speed",
+  "operation": "add_multiplied_total",
+  "min": 10,
+  "max": 20,
+  "step": 1,
+  "weight": 80,
+  "color": "#B4ECD6"
+}

@@ -1,6 +1,8 @@
 package com.drehverschluss.flaskborne.event;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixComponents;
+import com.drehverschluss.flaskborne.affix.AffixDefinition;
 import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.drink.FlaskRecoveries;
 import com.drehverschluss.flaskborne.drink.RecoveryDisplay;
@@ -39,6 +41,7 @@ public final class FlaskServerEvents {
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> {
             FlaskborneServerConfig.load();
             checkDefinitions(e.getServer());
+            checkAffixes(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (e.getEntity() instanceof ServerPlayer player) {
@@ -120,6 +123,31 @@ public final class FlaskServerEvents {
             }
         }
         Constants.LOG.info("Loaded {} flask definitions ({} invalid)", registry.get().size(), invalid);
+    }
+
+    /**
+     * One WARN line per invalid affix file (concept 9.9): it stays in the registry, is never drawn and does nothing on a
+     * flask. INFO with the totals.
+     */
+    static void checkAffixes(MinecraftServer server) {
+        var registry = server.registryAccess().registry(AffixComponents.REGISTRY);
+        if (registry.isEmpty()) {
+            Constants.LOG.error("Affix registry {} is missing", AffixComponents.REGISTRY.location());
+            return;
+        }
+        int invalid = 0;
+        int drawable = 0;
+        for (Holder.Reference<AffixDefinition> holder : registry.get().holders().toList()) {
+            List<String> problems = holder.value().problems();
+            if (!problems.isEmpty()) {
+                invalid++;
+                Constants.LOG.warn("Affix {} is invalid, it is never drawn and does nothing on a flask: {}",
+                        holder.key().location(), String.join("; ", problems));
+            } else if (holder.value().drawable()) {
+                drawable++;
+            }
+        }
+        Constants.LOG.info("Loaded {} affixes ({} invalid, {} drawable)", registry.get().size(), invalid, drawable);
     }
 
     /**

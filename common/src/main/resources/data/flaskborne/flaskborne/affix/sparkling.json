@@ -1,0 +1,15 @@
+{
+  "slot": "prefix",
+  "type": "flaskborne:instant_share",
+  "amount_penalty": 20,
+  "min": 30,
+  "max": 50,
+  "step": 1,
+  "weight": 80,
+  "applies_to": {
+    "variants": [
+      "overtime"
+    ]
+  },
+  "color": "#9FE0FF"
+}

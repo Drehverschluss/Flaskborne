@@ -1,0 +1,16 @@
+{
+  "slot": "prefix",
+  "type": "flaskborne:low_life_instant",
+  "threshold": 0.35,
+  "amount_penalty": 15,
+  "weight": 20,
+  "applies_to": {
+    "effects": [
+      "flaskborne:life"
+    ],
+    "variants": [
+      "overtime"
+    ]
+  },
+  "color": "#FF8A3D"
+}

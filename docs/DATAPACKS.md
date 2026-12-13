@@ -1,6 +1,6 @@
 # Flaskborne for pack makers: data packs
 
-Everything about flasks that a pack may want to change is data: flask definitions, recipes, boss drops, chest loot, which kills give charges, and how other mods (RarityCore, Statscope, Accessories) show the flasks. This page shows the files Flaskborne ships and how to change or extend them with a data pack (or KubeJS, which writes the same files). All paths are inside a data pack (`data/<namespace>/...`).
+Everything about flasks that a pack may want to change is data: flask definitions, affixes, recipes, boss drops, chest loot, which kills give charges, and how other mods (RarityCore, Statscope, Accessories) show the flasks. This page shows the files Flaskborne ships and how to change or extend them with a data pack (or KubeJS, which writes the same files). All paths are inside a data pack (`data/<namespace>/...`).
 
 ## Flask definitions
 
@@ -224,6 +224,136 @@ Switch off one of Flaskborne's files: put a file with the same path into your pa
 
 Lootr (one inventory per player) works as it is: every player's inventory is rolled on its own when that player first opens the chest, and Flaskborne's roll is part of it.
 
+## Affixes
+
+*Version 0.2.0 (in development).* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
+
+> In this version affixes are shown everywhere (name, tooltip, JEI, Statscope) but do not work yet. Their effects, the smithing recipe and where templates drop come in the next steps of 0.2.0.
+
+### An affix
+
+One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
+
+```json
+{
+  "slot": "prefix",
+  "type": "flaskborne:amount",
+  "min": 10,
+  "max": 20,
+  "step": 1,
+  "weight": 100,
+  "color": "#E8B04A"
+}
+```
+
+```json
+{
+  "slot": "suffix",
+  "type": "flaskborne:cleanse",
+  "cleanse": "#flaskborne:cleanse/poison",
+  "immune": true,
+  "weight": 100,
+  "color": "#6FCF57"
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `slot` | `prefix` or `suffix`; must be the slot of the type (table below) |
+| `type` | one of the types below |
+| `min`, `max`, `step` | only for types with a value, then required: the range of the value and the step it is rounded to (`step` above 0, `max` at least `min`). Leave them out for types without a value |
+| `weight` | required: how often the affix is drawn compared to the others (0 or more). **0 = never drawn**; templates and flasks that already have it keep it and it keeps working |
+| `applies_to` | optional: `effects` (list of effect kinds, default all), `variants` (`overtime`, `instant`, default both), `min_tier` (default 1). The smithing table only accepts a template on a flask it fits |
+| `color` | required: `#RRGGBB`, the color of the affix's tooltip lines and of the template |
+| `model` | optional: an own template model, `<ns>:item/affix_template/<name>` (the file must be in `assets/<ns>/models/item/affix_template/`). Without it the template uses the prefix or suffix model of the mod; layer 1 of that model is tinted with `color`, a model without a tinted layer keeps its own colors |
+
+**Values are written the way a player reads them:** percent as `10` to `20`, not `0.1` to `0.2`. The value of a template is `min + roll × (max − min)`, rounded to `step`; the roll (0 to 1) is stored on the template and goes with the affix onto the flask. If a pack changes the range later, existing templates and flasks follow it (a good roll stays good).
+
+### Types
+
+| Type | Slot | Value (in the file) | Parameters | What it will do |
+|---|---|---|---|---|
+| `flaskborne:amount` | prefix | percent more amount | – | more recovered per sip |
+| `flaskborne:recovery_rate` | prefix | percent faster | – | the same amount in a shorter time |
+| `flaskborne:instant_share` | prefix | percent instant | `amount_penalty` (percent less amount, 0–100) | part of the recovery at once |
+| `flaskborne:max_charges` | prefix | more maximum charges | – | |
+| `flaskborne:charges_per_use` | prefix | percent fewer charges per sip | – | |
+| `flaskborne:charge_gain` | prefix | percent more charges from kills | – | |
+| `flaskborne:charge_regen` | prefix | charges per minute | – | charges on its own while equipped |
+| `flaskborne:low_life_instant` | prefix | – | `threshold` (share of max life, above 0 and below 1, e.g. `0.35`), `amount_penalty` (percent) | the whole sip at once below the threshold |
+| `flaskborne:cleanse` | suffix | – | `cleanse` (mob effect tag, `#ns:path`), `immune` (default `true`) | removes the effects of the tag; with `immune` no new ones during the window |
+| `flaskborne:extinguish` | suffix | – | – | puts out fire, no burning during the window |
+| `flaskborne:attribute` | suffix | the bonus | `attribute` (attribute id), `operation` (`add_value`, `add_multiplied_base`, `add_multiplied_total`), `scale` (default `0.01`) | an attribute bonus during the window: modifier amount = value × `scale` (so `10` is +10 % or +0.1). For a flat amount (+2 armor) use `"scale": 1` |
+| `flaskborne:damage_reduction` | suffix | percent less damage | `exclude` (damage type tag, default `#minecraft:bypasses_invulnerability`) | less damage taken during the window |
+
+Attribute ids in Minecraft 1.21.1 carry `generic.`: `minecraft:generic.movement_speed`, `minecraft:generic.armor`, `minecraft:generic.knockback_resistance`, `minecraft:generic.attack_damage` and so on. Attributes of other mods work the same way (for example a spell power attribute on mana flasks with `"applies_to": {"effects": ["flaskborne:mana"]}`).
+
+### The affixes Flaskborne ships (`data/flaskborne/flaskborne/affix/`)
+
+| Id | Slot | Type | Value | Weight | Only for |
+|---|---|---|---|---|---|
+| `generous` | prefix | `amount` | 10–20 % | 100 | |
+| `quickened` | prefix | `recovery_rate` | 25–50 % | 100 | over-time flasks |
+| `sparkling` | prefix | `instant_share` (penalty 20) | 30–50 % | 80 | over-time flasks |
+| `bulging` | prefix | `max_charges` | 10–20 | 100 | |
+| `thrifty` | prefix | `charges_per_use` | 10–25 % | 100 | |
+| `ravenous` | prefix | `charge_gain` | 20–40 % | 100 | |
+| `welling` | prefix | `charge_regen` | 10–20 per minute | 60 | |
+| `desperate` | prefix | `low_life_instant` (below 35 %, penalty 15) | – | 20 | life flasks over time |
+| `clean_blood` | suffix | `cleanse` `#flaskborne:cleanse/poison` | – | 100 | |
+| `bloom` | suffix | `cleanse` `#flaskborne:cleanse/wither` | – | 100 | |
+| `rain` | suffix | `extinguish` | – | 100 | |
+| `unbinding` | suffix | `cleanse` `#flaskborne:cleanse/slowing` | – | 100 | |
+| `clear_sight` | suffix | `cleanse` `#flaskborne:cleanse/sight` | – | 100 | |
+| `wind` | suffix | `attribute` movement speed, `add_multiplied_total` | 10–20 % | 80 | |
+| `bulwark` | suffix | `attribute` armor, `add_multiplied_base` | 15–30 % | 80 | |
+| `stone_skin` | suffix | `damage_reduction` | 6–12 % | 60 | |
+| `anvil` | suffix | `attribute` knockback resistance, `add_value` | 30–60 % | 80 | |
+
+### Effect tags
+
+The cleanse suffixes read mob effect tags, so a pack adds effects of other mods (bleeding, a frost slow) without touching the affix: `data/flaskborne/tags/mob_effect/cleanse/poison.json` (`minecraft:poison`), `wither.json` (`minecraft:wither`), `slowing.json` (`minecraft:slowness`, `minecraft:weakness`, `minecraft:mining_fatigue`) and `sight.json` (`minecraft:blindness`, `minecraft:darkness`, `minecraft:nausea`). Use `"required": false` for effects of mods that may be missing:
+
+```json
+{ "values": [ { "id": "somemod:bleeding", "required": false } ] }
+```
+
+The tooltip lists the effects of the tag by their own names ("Removes Slowness, Weakness and Mining Fatigue"), so added effects show up there too.
+
+### Changing, switching off, removing
+
+- **Change** an affix of the mod: a file with the same path and id in your data pack (higher in the pack list), with all fields.
+- **Switch off** (no longer drawn, still works where it is): the same file with `"weight": 0`.
+- **Remove** completely: the same file with `"neoforge:conditions": [{"type": "neoforge:false"}]`. Templates and flasks that carry it keep the component (nothing is deleted, old worlds load), but the affix is gone: it disappears from the name, the tooltip shows "Unknown affix: …" in red, it does nothing and cannot be smithed. `neoforge:conditions` works in every affix file, for example `neoforge:mod_loaded` for an affix that needs another mod.
+- **Mistakes** in a file do not stop the world from loading: the affix gets one WARN line in the log ("Affix … is invalid, it is never drawn and does nothing on a flask: …"), is never drawn and shows "Invalid affix: …" in red. Only broken JSON syntax still stops the world from loading, like every data pack registry.
+
+### Names and texts
+
+Every affix has two language keys (resource pack or KubeJS): `affix.<namespace>.<id>` is its word in names ("Generous", "of Clean Blood") and `affix.<namespace>.<id>.desc` its effect with `%s` for the value ("+%s%% amount recovered"). Names are built per language with the keys `item.flaskborne.flask.affixes.prefix` / `.suffix` / `.both` ("Generous Gilded Life Flask of Clean Blood") and `item.flaskborne.affix_template.prefix` / `.suffix` ("Generous Flask Template"). Without its own keys an affix still works: its word is made from the id ("Clean Blood", for a suffix "of Clean Blood") and its effect uses the type's text `affix_type.flaskborne.<type>.desc`. Arguments of the texts: the value (`%1$s`); `instant_share` and `low_life_instant` also the penalty (`%2$s`, the threshold is `%1$s` for `low_life_instant`); `cleanse` the effect names; `attribute` the attribute name (`%2$s`).
+
+Players can switch the affixes off in flask names (client config `tooltip.affixesInName`); a name given in an anvil always stays.
+
+### Loot function `flaskborne:random_affix_template`
+
+Turns the item into a template with an affix drawn by weight and a roll drawn evenly between `roll_min` and `roll_max` (the random numbers of the loot context, so Lootr rolls per player). No drawable affix: nothing drops.
+
+```json
+{
+  "type": "minecraft:item",
+  "name": "flaskborne:affix_template",
+  "functions": [
+    { "function": "flaskborne:random_affix_template", "slot": "any", "roll_min": 0.25, "roll_max": 1 }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `slot` | `prefix`, `suffix` or `any` (default) |
+| `roll_min`, `roll_max` | 0 to 1, default 0 and 1 |
+
+A template without a roll (creative tab, `/give`, quest rewards) rolls when it first ticks in a player's inventory; without an affix it draws one by weight first. On the cursor and on the ground it does not roll. `/give @s flaskborne:affix_template[flaskborne:affix="flaskborne:wind",flaskborne:affix_roll=0.8]` gives a fixed one. Admin commands (permission 2): `/flaskborne template <affix> [roll] [players]`, `/flaskborne affix set <prefix|suffix> <affix> [roll]` and `/flaskborne affix clear [prefix|suffix]` for the flask in the main hand.
+
 ## RarityCore
 
 With [RarityCore](https://www.curseforge.com/minecraft/mc-mods/raritycore) installed, the tier in the tooltip head follows the item rarity of Flaskborne's items: common 1 (Common), uncommon 2 (Uncommon), rare 3 (Rare), epic 4 (Epic); the Tempered Bead is 2. Nothing to do for a pack.
@@ -244,12 +374,15 @@ With Statscope installed, flasks get Statscope's tooltip layout. Flaskborne ship
 | `flaskborne_tier` | "Tier 1" | `type`, joined into the type line |
 | `flaskborne_effect` | "Restores 25% of max Life (5) over 5 s" | `effects` |
 | `flaskborne_charges` | "Charges: 30 / 30 (10 per use)" | `effects`, right below |
+| `flaskborne_affix_effect` | the effect of an affix ("+14% amount recovered"), in the affix color | `effects`, after the charges |
+| `flaskborne_affix_detail` | with Ctrl: "Prefix: Generous (10–20)" | `effects`, below its affix |
+| `flaskborne_affix_problem` | "Unknown affix: …" / "Invalid affix: …" (red) | `effects` |
 | `flaskborne_quality` | "Quality: +12%" | `effects` |
 | `flaskborne_invalid` | "Unknown flask definition: …" (red) | `effects`, first |
 | `flaskborne_definition_id` | "Definition: …" (definitions without a name) | `footer` |
 | `flaskborne_drink_key` | "Drink: CTRL + 1" (equipped flasks) | `footer`, before the mod name |
 
-The template `flask` has no core stat and no comparison partner, so Shift shows "Nothing comparable equipped" instead of comparing a flask with the flasks in the slots (flasks have no values Statscope could compare). The slot line ("Slot: Flask") comes from Curios or Accessories and stays in the type section. Flask Shards and beads are no equipment and keep their normal tooltip.
+The template `flask` has no core stat and no comparison partner, so Shift shows "Nothing comparable equipped" instead of comparing a flask with the flasks in the slots (flasks have no values Statscope could compare). The slot line ("Slot: Flask") comes from Curios or Accessories and stays in the type section. Flask Shards, beads and affix templates are no equipment and keep their normal tooltip.
 
 To change it, put a rule file into `config/statscope/rules/` (Statscope merges rules by `id`), for example to move the charges into the core section and give flasks a comparison with the other flask slots:
 

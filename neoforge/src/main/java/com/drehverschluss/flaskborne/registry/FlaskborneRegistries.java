@@ -1,6 +1,13 @@
 package com.drehverschluss.flaskborne.registry;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixComponents;
+import com.drehverschluss.flaskborne.affix.AffixDefinition;
+import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
+import com.drehverschluss.flaskborne.affix.AffixTemplates;
+import com.drehverschluss.flaskborne.loot.RandomAffixTemplateFunction;
+import net.minecraft.core.component.DataComponents;
+import net.neoforged.neoforge.event.ModifyDefaultComponentsEvent;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.FlaskItem;
@@ -35,9 +42,9 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Registration on NeoForge: items, data components, the datapack registry of the definitions, creative tab, sounds, the
- * data attachment of the running effects, the display effects, the recipe types (salvage, quality), the loot function
- * {@code random_flask} and the global loot modifier {@code chest_loot}.
+ * Registration on NeoForge: items, data components, the datapack registries of the definitions and the affixes, creative
+ * tab, sounds, the data attachment of the running effects, the display effects, the recipe types (salvage, quality), the
+ * loot functions {@code random_flask} and {@code random_affix_template} and the global loot modifier {@code chest_loot}.
  */
 public final class FlaskborneRegistries {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Constants.MOD_ID);
@@ -52,6 +59,13 @@ public final class FlaskborneRegistries {
             COMPONENTS.register("charges", () -> FlaskComponents.CHARGES);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> QUALITY_COMPONENT =
             COMPONENTS.register("quality", () -> FlaskComponents.QUALITY);
+    /** Affixes (concept 9.2): the affix of a template, its roll, and the affixes of a flask. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceKey<AffixDefinition>>> AFFIX_COMPONENT =
+            COMPONENTS.register("affix", () -> AffixComponents.AFFIX);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> AFFIX_ROLL_COMPONENT =
+            COMPONENTS.register("affix_roll", () -> AffixComponents.AFFIX_ROLL);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AffixComponents.FlaskAffixes>> AFFIXES_COMPONENT =
+            COMPONENTS.register("affixes", () -> AffixComponents.AFFIXES);
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Constants.MOD_ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
@@ -87,6 +101,9 @@ public final class FlaskborneRegistries {
             p -> new MaterialItem(p, "tooltip.flaskborne.tempered_bead", FlaskQualityRecipe::shownArgs),
             new Item.Properties().rarity(Rarity.UNCOMMON));
 
+    /** The affix template (concept 9.2); stack size 1 and uncommon through {@link #defaultComponents}. */
+    public static final DeferredItem<AffixTemplateItem> AFFIX_TEMPLATE = ITEMS.register("affix_template", AffixTemplateItem::new);
+
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Constants.MOD_ID);
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<FlaskSalvageRecipe>> FLASK_SALVAGE =
@@ -98,6 +115,8 @@ public final class FlaskborneRegistries {
             DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, Constants.MOD_ID);
     public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<RandomFlaskFunction>> RANDOM_FLASK =
             LOOT_FUNCTIONS.register("random_flask", () -> RandomFlaskFunction.TYPE);
+    public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<RandomAffixTemplateFunction>> RANDOM_AFFIX_TEMPLATE =
+            LOOT_FUNCTIONS.register("random_affix_template", () -> RandomAffixTemplateFunction.TYPE);
 
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Constants.MOD_ID);
@@ -118,6 +137,8 @@ public final class FlaskborneRegistries {
                         output.accept(FLASK_SHARD.get());
                         output.accept(UNFIRED_BEAD.get());
                         output.accept(TEMPERED_BEAD.get());
+                        // one template without a roll per drawable affix (it rolls in the inventory)
+                        AffixTemplates.allTemplates(parameters.holders()).forEach(output::accept);
                     })
                     .build());
 
@@ -125,6 +146,7 @@ public final class FlaskborneRegistries {
 
     public static void register(IEventBus modBus) {
         Flasks.setItem(FLASK);
+        AffixTemplates.setItem(AFFIX_TEMPLATE);
         FlaskMaterials.set(FLASK_SHARD, UNFIRED_BEAD, TEMPERED_BEAD);
         ITEMS.register(modBus);
         RECIPE_SERIALIZERS.register(modBus);
@@ -138,5 +160,17 @@ public final class FlaskborneRegistries {
         // synced to the client with the same codec (no own packet, also on a dedicated server)
         modBus.addListener(DataPackRegistryEvent.NewRegistry.class, e ->
                 e.dataPackRegistry(FlaskComponents.REGISTRY, FlaskDefinition.CODEC, FlaskDefinition.CODEC));
+        // the affixes the same way (lenient codec: decoding never fails, phase 8 report 2.1)
+        modBus.addListener(DataPackRegistryEvent.NewRegistry.class, e ->
+                e.dataPackRegistry(AffixComponents.REGISTRY, AffixDefinition.CODEC, AffixDefinition.CODEC));
+        modBus.addListener(ModifyDefaultComponentsEvent.class, FlaskborneRegistries::defaultComponents);
+    }
+
+    /**
+     * The template's constructor (vanilla {@code SmithingTemplateItem}) takes no item properties: stack size 1 (every
+     * template rolls for itself) and rarity uncommon are set here (phase 8 report 1.1).
+     */
+    private static void defaultComponents(ModifyDefaultComponentsEvent event) {
+        event.modify(AFFIX_TEMPLATE.get(), b -> b.set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.RARITY, Rarity.UNCOMMON));
     }
 }

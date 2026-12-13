@@ -1,8 +1,13 @@
 package com.drehverschluss.flaskborne.flask;
 
+import com.drehverschluss.flaskborne.affix.AffixSlot;
+import com.drehverschluss.flaskborne.affix.AffixTexts;
+import com.drehverschluss.flaskborne.affix.ResolvedAffix;
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
@@ -29,6 +34,13 @@ public class FlaskItem extends Item {
     private static BiConsumer<ItemStack, List<Component>> tooltipHook = (stack, lines) -> {};
     /** The player a tooltip is for (client: the local player); null on a dedicated server or without a world. */
     private static Supplier<Player> tooltipPlayer = () -> null;
+    /** Client: is the key for the affix details (Ctrl) held? Always false on a dedicated server. */
+    private static BooleanSupplier affixDetails = () -> false;
+    /**
+     * Do names show the affixes? The client asks its config ({@code tooltip.affixesInName}) on the client thread; texts
+     * built by a server (also the integrated one) always have them (concept 9.8).
+     */
+    private static BooleanSupplier affixesInName = () -> true;
 
     public FlaskItem(Properties properties) {
         super(properties);
@@ -42,6 +54,16 @@ public class FlaskItem extends Item {
     /** Set by the client entry point: the player whose maximum the tooltip numbers use. */
     public static void setTooltipPlayer(Supplier<Player> player) {
         tooltipPlayer = player;
+    }
+
+    /** Set by the client entry point: the key that shows the affix details in the tooltip (Ctrl). */
+    public static void setAffixDetails(BooleanSupplier held) {
+        affixDetails = held;
+    }
+
+    /** Set by the client entry point: whether names show the affixes (client config, only on the client thread). */
+    public static void setAffixesInName(BooleanSupplier inName) {
+        affixesInName = inName;
     }
 
     /** Translation key of a definition's name: {@code flask.<namespace>.<id>} (packs can add their own). */
@@ -77,9 +99,15 @@ public class FlaskItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         ResourceKey<FlaskDefinition> key = Flasks.key(stack);
-        if (key == null || Flasks.validDefinition(Services.PLATFORM.currentRegistries(), stack) == null) {
+        HolderLookup.Provider registries = Services.PLATFORM.currentRegistries();
+        if (key == null || Flasks.validDefinition(registries, stack) == null) {
             return Component.translatable(UNKNOWN_KEY);
         }
+        return withAffixes(definitionName(key), FlaskStats.of(registries, stack));
+    }
+
+    /** The name of the definition alone ("Gilded Life Flask"). */
+    private static Component definitionName(ResourceKey<FlaskDefinition> key) {
         String nameKey = nameKey(key);
         Language language = Language.getInstance();
         if (language.has(BASE_KEY)) {
@@ -88,6 +116,34 @@ public class FlaskItem extends Item {
         }
         // dedicated server (vanilla English only): let the client pick, with a plain fallback
         return Component.translatableWithFallback(nameKey, "Flask");
+    }
+
+    /**
+     * {@code <prefix> <name> <suffix>} with a format per language ({@code item.flaskborne.flask.affixes.prefix},
+     * {@code .suffix}, {@code .both}): "Generous Gilded Life Flask of Clean Blood". An affix that is gone or invalid is
+     * left out; the client config can switch the affixes off in names.
+     */
+    private static Component withAffixes(Component name, FlaskStats stats) {
+        Optional<ResolvedAffix> prefix = stats.working(AffixSlot.PREFIX);
+        Optional<ResolvedAffix> suffix = stats.working(AffixSlot.SUFFIX);
+        if ((prefix.isEmpty() && suffix.isEmpty()) || !affixesInName.getAsBoolean()) {
+            return name;
+        }
+        String format;
+        Object[] args;
+        if (prefix.isPresent() && suffix.isPresent()) {
+            format = "both";
+            args = new Object[] {prefix.get().name(), name, suffix.get().name()};
+        } else if (prefix.isPresent()) {
+            format = "prefix";
+            args = new Object[] {prefix.get().name(), name};
+        } else {
+            format = "suffix";
+            args = new Object[] {name, suffix.get().name()};
+        }
+        String key = BASE_KEY + ".affixes." + format;
+        return AffixTexts.ownLanguage() ? Component.translatable(key, args)
+                : Component.translatableWithFallback(key, format.equals("both") ? "%s %s %s" : "%s %s", args);
     }
 
     @Override
@@ -112,6 +168,7 @@ public class FlaskItem extends Item {
         lines.add(effectLine(def, quality, tooltipPlayer.get()).withStyle(ChatFormatting.BLUE));
         lines.add(Component.translatable("tooltip.flaskborne.charges", Flasks.charges(stack, def),
                 Flasks.maxCharges(def, quality), def.chargesPerUse()).withStyle(ChatFormatting.GRAY));
+        appendAffixes(FlaskStats.of(registries, stack), registries, lines);
         if (quality > 0) {
             lines.add(Component.translatable("tooltip.flaskborne.quality", quality).withStyle(ChatFormatting.GRAY));
         }
@@ -123,6 +180,29 @@ public class FlaskItem extends Item {
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
         tooltipHook.accept(stack, lines);
+    }
+
+    /**
+     * One line per affix with its effect in the affix color (concept 9.8: no "Prefix:" in front, name and Ctrl view say
+     * which is which), prefix first. With Ctrl held a grey line below each: "Prefix: Generous (10–20)". An affix that is
+     * gone or invalid: a red line. The outer keys are fixed, so Statscope's line rules can find the lines.
+     */
+    private static void appendAffixes(FlaskStats stats, @Nullable HolderLookup.Provider registries, List<Component> lines) {
+        boolean details = affixDetails.getAsBoolean();
+        for (ResolvedAffix affix : stats.affixes()) {
+            if (!affix.valid()) {
+                lines.add(affix.problemLine());
+                continue;
+            }
+            lines.add(Component.translatable("tooltip.flaskborne.affix.effect", affix.description(registries))
+                    .withColor(affix.color()));
+            if (details) {
+                Component range = affix.range();
+                String key = "tooltip.flaskborne.affix.detail." + affix.slot().getSerializedName();
+                lines.add((range == null ? Component.translatable(key, affix.name())
+                        : Component.translatable(key + ".range", affix.name(), range)).withStyle(ChatFormatting.GRAY));
+            }
+        }
     }
 
     /**

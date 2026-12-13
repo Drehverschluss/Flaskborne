@@ -1,5 +1,6 @@
 package com.drehverschluss.flaskborne;
 
+import com.drehverschluss.flaskborne.client.AffixTemplateModels;
 import com.drehverschluss.flaskborne.client.FlaskHudLayer;
 import com.drehverschluss.flaskborne.client.FlaskKeyMappings;
 import com.drehverschluss.flaskborne.client.FlaskModels;
@@ -11,6 +12,7 @@ import com.drehverschluss.flaskborne.hud.FlaskTooltip;
 import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.screen.FlaskborneMenuScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.api.distmarker.Dist;
@@ -23,19 +25,24 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
- * NeoForge client entry point: models, drink keys, client config, the flask HUD, the config screen of the mod list and
- * the tooltip line with the key. This class is never loaded on a dedicated server.
+ * NeoForge client entry point: models (flasks, affix templates with their color), drink keys, client config, the flask
+ * HUD, the config screen of the mod list and the tooltip lines (key, affix details). This class is never loaded on a dedicated server.
  */
 @Mod(value = Constants.MOD_ID, dist = Dist.CLIENT)
 public class FlaskborneNeoForgeClient {
     public FlaskborneNeoForgeClient(IEventBus modEventBus, ModContainer modContainer) {
         FlaskborneClientConfig.load();
         FlaskModels.register(modEventBus);
+        AffixTemplateModels.register(modEventBus);
         FlaskKeyMappings.register(modEventBus);
         FlaskHudLayer.register(modEventBus);
         FlaskItem.setTooltipHook(FlaskTooltip::append);
         // tooltip numbers ("25% of max Life (5)") for the local player
         FlaskItem.setTooltipPlayer(() -> Minecraft.getInstance().player);
+        // affixes: Ctrl shows slot, name and range; names follow the client config only on the client thread (the
+        // integrated server builds its texts with the affixes, like a dedicated one)
+        FlaskItem.setAffixDetails(Screen::hasControlDown);
+        FlaskItem.setAffixesInName(() -> !Minecraft.getInstance().isSameThread() || FlaskborneClientConfig.affixesInName());
         // the Tempered Bead tooltip shows step and maximum of the quality recipe the server sent
         NeoForge.EVENT_BUS.addListener(RecipesUpdatedEvent.class, e -> e.getRecipeManager()
                 .getAllRecipesFor(RecipeType.SMITHING).stream()

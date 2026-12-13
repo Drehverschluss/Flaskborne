@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "flaskborne:item/affix_template_suffix",
+    "layer1": "flaskborne:item/affix_template_suffix_fill"
+  }
+}

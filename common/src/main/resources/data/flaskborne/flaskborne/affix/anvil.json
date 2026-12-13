@@ -1,0 +1,11 @@
+{
+  "slot": "suffix",
+  "type": "flaskborne:attribute",
+  "attribute": "minecraft:generic.knockback_resistance",
+  "operation": "add_value",
+  "min": 30,
+  "max": 60,
+  "step": 1,
+  "weight": 80,
+  "color": "#9EA8B8"
+}

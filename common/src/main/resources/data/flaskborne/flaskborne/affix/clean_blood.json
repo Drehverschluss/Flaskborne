@@ -1,0 +1,8 @@
+{
+  "slot": "suffix",
+  "type": "flaskborne:cleanse",
+  "cleanse": "#flaskborne:cleanse/poison",
+  "immune": true,
+  "weight": 100,
+  "color": "#6FCF57"
+}
