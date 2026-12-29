@@ -28,6 +28,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.extensions.vanilla.smithing.ISmithingCategoryExtension;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -146,7 +147,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
             @Override
             public <T extends IIngredientAcceptor<T>> void setBase(FlaskQualityRecipe recipe, T acceptor) {
-                acceptor.addItemStacks(examples(recipe).bases);
+                acceptor.addItemStacks(List.copyOf(examples(recipe).keySet()));
             }
 
             @Override
@@ -156,7 +157,13 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
             @Override
             public <T extends IIngredientAcceptor<T>> void setOutput(FlaskQualityRecipe recipe, T acceptor) {
-                acceptor.addItemStacks(examples(recipe).results);
+                acceptor.addItemStacks(allResults(examples(recipe)));
+            }
+
+            @Override
+            public void onDisplayedIngredientsUpdate(FlaskQualityRecipe recipe, IRecipeSlotDrawable template, IRecipeSlotDrawable base,
+                                                     IRecipeSlotDrawable addition, IRecipeSlotDrawable output, IFocusGroup focuses) {
+                linkFlasks(examples(recipe), base, output, focuses);
             }
         });
         registration.getSmithingCategory().addExtension(AffixExample.class, new ISmithingCategoryExtension<>() {
@@ -167,7 +174,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
             @Override
             public <T extends IIngredientAcceptor<T>> void setBase(AffixExample recipe, T acceptor) {
-                acceptor.addItemStacks(recipe.examples().keySet().stream().toList());
+                acceptor.addItemStacks(List.copyOf(recipe.examples().keySet()));
             }
 
             @Override
@@ -177,40 +184,54 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
             @Override
             public <T extends IIngredientAcceptor<T>> void setOutput(AffixExample recipe, T acceptor) {
-                acceptor.addItemStacks(recipe.results());
+                acceptor.addItemStacks(allResults(recipe.examples()));
             }
 
-            /** The result always belongs to the flask that is shown, and goes through the affixes it can get. */
             @Override
             public void onDisplayedIngredientsUpdate(AffixExample recipe, IRecipeSlotDrawable template, IRecipeSlotDrawable base,
                                                      IRecipeSlotDrawable addition, IRecipeSlotDrawable output, IFocusGroup focuses) {
-                List<ItemStack> results = base.getDisplayedItemStack().map(recipe::resultsFor).orElse(List.of());
-                if (results.isEmpty()) {
-                    output.clearDisplayOverrides();
-                } else {
-                    output.createDisplayOverrides().addItemStacks(results);
-                }
+                linkFlasks(recipe.examples(), base, output, focuses);
             }
         });
     }
 
-    /** Bases and results in the same order, so JEI cycles them together. */
-    private record Examples(List<ItemStack> bases, List<ItemStack> results) {}
+    /**
+     * Keeps the flask in the base slot and the result together. JEI cycles every slot on its own, and with a focus it shortens
+     * only the list of the slot it looks at, so the two would drift apart. Uses of a flask (and no focus): the result belongs to
+     * the shown flask and goes through what can become of it. Recipes for a flask: the base is the flask that is asked for.
+     */
+    private static void linkFlasks(Map<ItemStack, List<ItemStack>> examples, IRecipeSlotDrawable base, IRecipeSlotDrawable output,
+                                   IFocusGroup focuses) {
+        boolean resultWanted = focuses.getItemStackFocuses(RecipeIngredientRole.OUTPUT).findAny().isPresent();
+        IRecipeSlotDrawable leading = resultWanted ? output : base;
+        IRecipeSlotDrawable following = resultWanted ? base : output;
+        List<ItemStack> shown = leading.getDisplayedItemStack().map(Flasks::key)
+                .flatMap(key -> examples.entrySet().stream().filter(e -> Objects.equals(Flasks.key(e.getKey()), key)).findFirst())
+                .map(e -> resultWanted ? List.of(e.getKey()) : e.getValue()).orElse(List.of());
+        if (shown.isEmpty()) {
+            following.clearDisplayOverrides();
+        } else {
+            following.createDisplayOverrides().addItemStacks(shown);
+        }
+    }
 
-    private static Examples examples(FlaskQualityRecipe recipe) {
+    private static List<ItemStack> allResults(Map<ItemStack, List<ItemStack>> examples) {
+        return examples.values().stream().flatMap(List::stream).toList();
+    }
+
+    /** Every flask the quality recipe works on and its result. */
+    private static Map<ItemStack, List<ItemStack>> examples(FlaskQualityRecipe recipe) {
         RegistryAccess registries = registries();
-        List<ItemStack> bases = new ArrayList<>();
-        List<ItemStack> results = new ArrayList<>();
+        Map<ItemStack, List<ItemStack>> out = new LinkedHashMap<>();
         if (registries != null) {
             for (ItemStack flask : Flasks.allFlasks(registries)) {
                 ItemStack result = recipe.upgrade(flask, registries);
                 if (!result.isEmpty()) {
-                    bases.add(flask);
-                    results.add(result);
+                    out.put(flask, List.of(result));
                 }
             }
         }
-        return new Examples(bases, results);
+        return out;
     }
 
     /**
@@ -219,17 +240,6 @@ public class FlaskborneJeiPlugin implements IModPlugin {
      */
     record AffixExample(ItemStack template, Map<ItemStack, List<ItemStack>> examples, Ingredient addition)
             implements SmithingRecipe {
-        List<ItemStack> results() {
-            return examples.values().stream().flatMap(List::stream).toList();
-        }
-
-        /** The possible results of the flask that is shown (by its definition). */
-        List<ItemStack> resultsFor(ItemStack flask) {
-            ResourceKey<FlaskDefinition> key = Flasks.key(flask);
-            return examples.entrySet().stream().filter(e -> Objects.equals(Flasks.key(e.getKey()), key))
-                    .map(Map.Entry::getValue).findFirst().orElse(List.of());
-        }
-
         @Override
         public boolean matches(SmithingRecipeInput input, Level level) {
             return false;
@@ -242,7 +252,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
         @Override
         public ItemStack getResultItem(HolderLookup.Provider registries) {
-            return results().isEmpty() ? ItemStack.EMPTY : results().get(0).copy();
+            return allResults(examples).stream().findFirst().map(ItemStack::copy).orElse(ItemStack.EMPTY);
         }
 
         @Override

@@ -17,6 +17,10 @@
 - The loot function `flaskborne:random_affix_template` keeps the count of the stack, so `set_count` before it works.
 - JEI shows two templates with one example each instead of 17.
 
+### Fixed
+
+- **JEI, smithing recipes:** when you look up a certain flask or vial, the flask and the result always belong together now, both for its uses and for how to get it. Before, the quality recipe could show the result of a different flask.
+
 ### Migration
 
 - **Worlds from 0.2.0 load without changes.** Templates you already found keep their affix and value and give exactly that in the smithing table, now with a Flask Shard. Flasks stay as they are.
