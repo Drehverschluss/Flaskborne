@@ -14,7 +14,7 @@
 
 🧪 **Flasks that are never used up.** Flaskborne is a NeoForge mod for Minecraft 1.21.1 (Java 21) that brings action-RPG style life and mana flasks to RPG modpacks. Your flasks sit in their own slots, every slot has its own key (Ctrl+1, Ctrl+2), and one sip costs a part of the flask's charges. The charges come back as you kill monsters. So you drink in the middle of a fight with one key press, without opening your inventory or switching the hotbar, and the limit is how much you fight, not how many potions you carry.
 
-Since 0.2.0, flasks can carry **affixes**: one prefix that changes the recovery and the charges, and one suffix that works for a short window after every sip. You find them on Flask Templates in chests and as boss drops, with a value rolled when you find them, and put them on a flask in the smithing table.
+Since 0.2.0, flasks can carry **affixes**: one prefix that changes the recovery and the charges, and one suffix that works for a short window after every sip. You find Flask Templates in chests and as boss drops and use them on a flask in the smithing table. Since 0.3.0, which affix you get and how strong it is is rolled after smithing, templates stack, and you can go on with the next one until you like the result. Mana flasks also work with Iron's Spells 'n Spellbooks and Ars Nouveau now.
 
 I built Flaskborne mainly for my modpack [ImmersiveRPG & MineColonies](https://www.curseforge.com/minecraft/modpacks/immersiverpg-minecolonies), but it works in any pack with Curios. Every other integration is optional. The flask mechanics are inspired by the flasks in Path of Exile.
 
@@ -43,23 +43,23 @@ All 16 flasks of the mod by tier, with the color of their rarity, and the three 
 
 ![Tooltips: Corked Life Flask, Gilded Life Vial, an equipped flask with quality](docs/images/tooltips.png)
 
-**Affixes (new in 0.2.0).** A template goes into the smithing table with a flask and a Tempered Bead; the flask takes its name, and holding Ctrl shows slot, name and range of each affix:
+**Affixes.** A template goes into the smithing table with a flask and a Flask Shard; as soon as the flask is in your inventory, it rolls its affix and takes its name, and holding Ctrl shows slot, name and range of each affix:
 
-![A Flask Template, a flask and a Tempered Bead in the smithing table, the result, then the tooltip with Ctrl](docs/images/affix-smithing.gif)
+![A Prefix Flask Template, a flask and a Flask Shard in the smithing table, the affix rolled in the inventory, then the tooltip with Ctrl](docs/images/affix-smithing.gif)
 
 | Flask Templates in the inventory | A flask with prefix and suffix, normal and with Ctrl |
 |---|---|
-| ![A prefix and a suffix template with their rolled values and ranges](docs/images/affix-templates.png) | ![Tooltip of a Generous Gilded Life Flask of Stone Skin, normal and with Ctrl](docs/images/affix-tooltips.png) |
+| ![Stacks of prefix and suffix templates with their tooltip](docs/images/affix-templates.png) | ![Tooltip of a Generous Gilded Life Flask of Stone Skin, normal and with Ctrl](docs/images/affix-tooltips.png) |
 
-| Smithing table: the result | The empty slots with a template in it |
+| Smithing table: the affix is still open | The empty slots with a template in it |
 |---|---|
-| ![Smithing table with a prefix template, a flask with a suffix and a Tempered Bead, result with tooltip](docs/images/affix-smithing.png) | ![Smithing table with a template: flask outline in the base slot, bead outline in the addition slot](docs/images/affix-smithing-slots.png) |
+| ![Smithing table with prefix templates, a flask with a suffix and Flask Shards, result with tooltip](docs/images/affix-smithing.png) | ![Smithing table with a template: flask outline in the base slot, shard outline in the addition slot](docs/images/affix-smithing-slots.png) |
 
 | A template in a jungle pyramid | The bar of an effect window |
 |---|---|
 | ![Chest of a jungle pyramid with a Flask Template](docs/images/chest-template.png) | ![HUD: a vial with a suffix shows the remaining effect window as a bar](docs/images/hud-window.png) |
 
-![JEI: all templates in the list, a smithing example per slot and breaking down a template](docs/images/jei-affixes.png)
+![JEI: both templates in the list, their smithing examples and breaking down a template](docs/images/jei-affixes.png)
 
 | HUD looks | Recycling in JEI |
 |---|---|
@@ -91,7 +91,7 @@ The flasks sit in a Curios slot type `flask` with 2 places. Each place has a key
 
 When a player kills something, Flaskborne finds who gets the credit (the player, the owner of a tamed animal or a summon, the shooter of an arrow, the caster of a spell) and gives all equipped flasks of that player the same number of charges. Charges are changed on the stack in the slot; Curios and Accessories send the change to the client by themselves.
 
-Affixes are entries of a data pack registry (`flaskborne:affix`), each built from one of 12 affix types in the code. A flask stores its prefix and suffix with their rolls in a component; a Flask Template (`flaskborne:affix_template`) carries one affix and its roll. All numbers of a flask (amount, duration, instant share, charges, costs) come from one calculation of definition, quality and affixes, which drinking, charging, the tooltip, the HUD and the API all read. A suffix opens an effect window after the sip; the windows are kept on the player next to the running sips and end on death.
+Affixes are entries of a data pack registry (`flaskborne:affix`), each built from one of 12 affix types in the code. A flask stores its prefix and suffix with their rolls in a component; a Flask Template (`flaskborne:affix_template`) only says whether it is a prefix or a suffix template. The smithing table marks the flask, and the server draws affix and roll once the flask is in the player's inventory, so neither the preview nor the client knows the result before. All numbers of a flask (amount, duration, instant share, charges, costs) come from one calculation of definition, quality and affixes, which drinking, charging, the tooltip, the HUD and the API all read. A suffix opens an effect window after the sip; the windows are kept on the player next to the running sips and end on death.
 
 Optional mods are only touched from Flaskborne's own compat classes, which are loaded only when the mod is there. A missing optional mod never stops the game.
 
@@ -99,12 +99,14 @@ Optional mods are only touched from Flaskborne's own compat classes, which are l
 
 1. Install NeoForge `21.1.265` or newer for Minecraft `1.21.1`.
 2. Install [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) `9.5.1` or newer on the server and on every client.
-3. Put `flaskborne-neoforge-0.2.0+1.21.1.jar` into the `mods` folder of the **server and of every client**.
+3. Put `flaskborne-neoforge-0.3.0+1.21.1.jar` into the `mods` folder of the **server and of every client**.
 4. Optional: any of the mods below; Flaskborne picks them up automatically.
 
 | Mod | Lowest version | What it adds |
 |---|---|---|
 | RunelessRPG | `0.5.0` | mana flasks |
+| Iron's Spells 'n Spellbooks | `1.21.1-3.16.4` (tested) | mana flasks |
+| Ars Nouveau | `5.13.5` (tested) | mana flasks |
 | Accessories + Accessories Compatibility Layer | `1.1.0-beta.54` / `0.1.13` (tested) | the flask slots in the Accessories screen, group "Flasks" |
 | JEI | `19.76.1.484` | every flask as its own entry, recipes, breaking down, smithing, info page |
 | RarityCore | `1211.14.9` | RarityCore tiers 1 to 4 for the flask tiers |
@@ -115,13 +117,13 @@ Optional mods are only touched from Flaskborne's own compat classes, which are l
 | Renegades | `0.1.0` (tested) | the ten renegade classes drop flasks and templates |
 | Gearscope | `0.5.1` (tested) | works as it is: shows the attribute bonuses of a suffix while its window runs |
 
-Versions in the `mods.toml` (Curios, RunelessRPG, JEI, RarityCore) are checked by NeoForge; the others are the versions I tested with. Apotheosis and Brutal Bosses are on purpose not in the `mods.toml`, so an older version never stops the game: Flaskborne only reads the data Apotheosis saves on its invaders and elites, and if it cannot find the boss check of Brutal Bosses, it writes one warning to the log and treats those bosses as normal mobs.
+Versions in the `mods.toml` (Curios, RunelessRPG, JEI, RarityCore) are checked by NeoForge; the others are the versions I tested with. Iron's Spells, Ars Nouveau, Apotheosis and Brutal Bosses are on purpose not in the `mods.toml`, so another version never stops the game: if a call to Iron's Spells or Ars Nouveau fails, Flaskborne writes one warning to the log and leaves only that mod's mana out, it only reads the data Apotheosis saves on its invaders and elites, and if it cannot find the boss check of Brutal Bosses, it writes one warning to the log and treats those bosses as normal mobs.
 
 ## What it does
 
 ### Flasks
 
-- **Two kinds:** a **Flask** restores its amount over 5 seconds, a **Vial** restores less, but at once. Both for **life** and, with RunelessRPG, for **mana**.
+- **Two kinds:** a **Flask** restores its amount over 5 seconds, a **Vial** restores less, but at once. Both for **life** and, with RunelessRPG, Iron's Spells 'n Spellbooks or Ars Nouveau, for **mana**.
 - **Four tiers,** shown by the cap of the flask: Corked, Silvered, Blacksteel and Gilded. Tier 1 is common, 2 uncommon, 3 rare, 4 epic (the color of the name).
 - **A share of your maximum:** a sip restores a part of your max life or max mana, so a flask stays useful from the first day to the end of a pack. The tooltip shows what that means for you right now, for example "Restores 25% of max Life (5) over 5 s".
 
@@ -161,28 +163,28 @@ Only **equipped** flasks get charges, all of them the same amount:
 - **Crafting (tier 1 flasks):** glass bottle + glistering melon slice (life) or lapis lazuli (mana) + redstone (Flask) or sugar (Vial). The recipes show up in the recipe book as soon as you have a glass bottle. Flask Templates can't be crafted.
 - **Bosses,** when a player kills them, rolled once per death:
 
-| Boss (tag) | Flask | Flask Template (roll) |
+| Boss (tag) | Flask | Flask Template |
 |---|---|---|
-| Elder Guardian (`flaskborne:drops/tier_2`) | 25 %, tier 2 | 30 % (0 to 1) |
-| Wither, Ender Dragon (`flaskborne:drops/tier_3`) | 30 %, tier 3 | 40 % (0.25 to 1) |
-| Warden (`flaskborne:drops/tier_4`) | 35 %, tier 4 | 50 % (0.5 to 1) |
-| Apotheosis invader (with Apotheosis) | 25 %, tier 3 | 25 % (0.25 to 1) |
-| Apotheosis elite | 10 %, tier 2 | 4 % (0 to 1) |
-| Brutal Boss (with Brutal Bosses) | 15 %, tier 3 | 25 % (0.25 to 1) |
-| Renegade, all ten classes (with Renegades) | 10 %, tier 2 | 3 % (0 to 1) |
+| Elder Guardian (`flaskborne:drops/tier_2`) | 25 %, tier 2 | 30 % |
+| Wither, Ender Dragon (`flaskborne:drops/tier_3`) | 30 %, tier 3 | 40 % |
+| Warden (`flaskborne:drops/tier_4`) | 35 %, tier 4 | 50 %, 2 templates |
+| Apotheosis invader (with Apotheosis) | 25 %, tier 3 | 25 % |
+| Apotheosis elite | 10 %, tier 2 | 4 % |
+| Brutal Boss (with Brutal Bosses) | 15 %, tier 3 | 25 % |
+| Renegade, all ten classes (with Renegades) | 10 %, tier 2 | 3 % |
 
   Packs give each of their bosses a tier with one tag, and can add rules for any other mob (see Data-driven customization).
 - **Chests,** also in structures of other mods, without anything to do for a pack. Vanilla structures have fixed tiers; every other chest gets a chance by dimension. Trial chamber vaults have their own rules (tier 3, ominous vaults tier 4). Never in village chests, the bonus chest, decorated pots or dispensers. Each opening rolls once, and with Lootr every player rolls their own.
 
-| Chests | Flask | Flask Template (roll) |
+| Chests | Flask | Flask Template |
 |---|---|---|
-| Dungeon, mineshaft, desert and jungle pyramid, shipwreck treasure, buried treasure, pillager outpost | 8 %, tier 2 | 6 % (0 to 1) |
-| Stronghold, Nether fortress, bastion, woodland mansion, ancient city, trial chamber vault | 6 %, tier 3 | 10 % (0.25 to 1) |
-| End city, bastion treasure, ominous vault | 5 %, tier 4 | 12 % (0.5 to 1) |
-| any other chest in the Overworld | 4 %, tier 2 or 3 | 3 % (0 to 1) |
-| any other chest in the Nether | 5 %, tier 3 or 4 | 4 % (0.25 to 1) |
-| any other chest in the End | 5 %, tier 4 | 5 % (0.5 to 1) |
-| any other chest in other dimensions | 5 %, tier 3 or 4 | 4 % (0.25 to 1) |
+| Dungeon, mineshaft, desert and jungle pyramid, shipwreck treasure, buried treasure, pillager outpost | 8 %, tier 2 | 6 % |
+| Stronghold, Nether fortress, bastion, woodland mansion, ancient city, trial chamber vault | 6 %, tier 3 | 10 % |
+| End city, bastion treasure, ominous vault | 5 %, tier 4 | 12 % |
+| any other chest in the Overworld | 4 %, tier 2 or 3 | 3 % |
+| any other chest in the Nether | 5 %, tier 3 or 4 | 4 % |
+| any other chest in the End | 5 %, tier 4 | 5 % |
+| any other chest in other dimensions | 5 %, tier 3 or 4 | 4 % |
 
 ### Recycling
 
@@ -197,12 +199,12 @@ Only **equipped** flasks get charges, all of them the same amount:
 
 A flask can carry **one prefix and one suffix**. **Prefixes** change the recovery and the charges; **suffixes** work for a short **effect window** after each sip. All prefixes are gold, all suffixes turquoise; you can change both colors in the settings (`tooltip.prefixColor`, `tooltip.suffixColor`), and an affix of a data pack can bring its own color.
 
-- **Flask Templates** carry one affix. You have to **find** them (see above); they can't be crafted, copied or rerolled. The value is **rolled when the template is found** and stands on the template with its range, for example "+17% amount recovered (10–20)". Better sources roll higher.
-- **Smithing table:** template + flask + **Tempered Bead**. The flask gets the affix with the template's roll; the template and the bead are used up. A prefix replaces the flask's prefix, a suffix its suffix; the other affix, the quality and the charges stay (charges are cut to a lower maximum, never filled up). If the template does not fit the flask, the smithing table shows vanilla's red arrow; the template's tooltip says what it is for ("Only for over-time flasks").
+- **Flask Templates** come in two kinds, **prefix** and **suffix**, and stack up to 16. You have to **find** them (see above); they can't be crafted. You don't see beforehand what you get; **hold Ctrl** over a template to see everything it can give, with the ranges, the most frequent first.
+- **Smithing table:** template + flask + **Flask Shard**. Template and shard are used up, and **affix and value are rolled as soon as the flask is in your inventory**, by weight and only from the affixes that fit the flask. The new prefix replaces the flask's prefix, a new suffix its suffix, **also when it is worse**; the other affix, the quality and the charges stay (charges are cut to a lower maximum, never filled up). Not happy with it? Use the next template.
 - **The effect window** of a suffix lasts as long as the part over time of the sip (5 seconds for a Flask, shorter with Quickened). An instant sip (a Vial, or a sip that Desperate made instant) opens it for `affixes.instantWindowTicks` of the server config (default 100 ticks = 5 seconds). Another sip with the same suffix extends the window and keeps the higher value; different suffixes run side by side. The window ends when you die. Attribute bonuses (Wind, Bulwark, Anvil) are temporary and never saved.
 - **Names and tooltips:** the name of a flask shows its affixes, for example "Generous Gilded Life Flask of Stone Skin" (switch off with `tooltip.affixesInName`; a name from an anvil always stays). The tooltip shows what each affix does in its color; **hold Ctrl** to see slot, name and range of each affix.
 - **HUD:** the remaining time bar of a slot shows the later end of the recovery and the effect window, so a Vial with a suffix shows a bar too.
-- A template without a roll (creative menu, `/give`, quest rewards) rolls as soon as it is in a player's inventory; one without an affix draws one by weight. On the mouse cursor or on the ground it has no roll yet, and the smithing table does not take it.
+- **Templates from 0.2.0** keep their affix and value and give exactly that; they only need a Flask Shard instead of a Tempered Bead now. A template from `/give` without any data becomes a prefix or a suffix template in your inventory.
 
 The 17 affixes of the mod ("X" is the rolled value from the range; the weight decides how often an affix is drawn):
 
@@ -250,7 +252,7 @@ The 17 affixes of the mod ("X" is the rolled value from the range; the weight de
 
 `/flaskborne fill [players]` (all equipped flasks full), `/flaskborne charges <players> <slot> <value>`, `/flaskborne info [player]` and `/flaskborne reload` (reads `server.json` again), all with permission level 2.
 
-For affixes: `/flaskborne affix set <prefix|suffix> <affix> [roll]` and `/flaskborne affix clear [prefix|suffix]` change the flask in your main hand (the charges stay), `/flaskborne template <affix> [roll] [players]` gives a Flask Template. The roll goes from 0 (lowest value) to 1 (highest); without it, `affix set` rolls at random and the template rolls in the inventory.
+For affixes: `/flaskborne affix set <prefix|suffix> <affix> [roll]` and `/flaskborne affix clear [prefix|suffix]` change the flask in your main hand (the charges stay), `/flaskborne template <prefix|suffix> [count] [players]` gives random Flask Templates, `/flaskborne template <affix> [roll] [players]` one with a fixed affix. The roll goes from 0 (lowest value) to 1 (highest); without it, `affix set` rolls at random and the value of the template is rolled after smithing.
 
 ## Configuration
 
@@ -293,7 +295,7 @@ Two JSON files with a comment for every value. Missing values are added, unknown
 | `effect.showIcon` | `true` | icon of Life Recovery and Mana Recovery |
 | `sound.emptySlot` | `true` | dull sound for an empty slot or too few charges |
 | `tooltip.affixesInName` | `true` | the name of a flask shows its affixes |
-| `tooltip.prefixColor` | `#E8B04A` | color of all prefixes (tooltip lines, "Prefix" line, icon of prefix templates); `#RRGGBB` |
+| `tooltip.prefixColor` | `#E8B04A` | color of all prefixes (tooltip lines, lines and icon of prefix templates); `#RRGGBB` |
 | `tooltip.suffixColor` | `#48D1C4` | color of all suffixes; an affix with its own `color` in its file keeps that color |
 
 ## Data-driven customization
@@ -306,7 +308,7 @@ Everything a pack may want to change is a data pack file (or KubeJS, which write
 - **Recipes** in `data/flaskborne/recipe/`, with recipe book unlocks in `data/flaskborne/advancement/recipes/`. Breaking down (`flaskborne:flask_salvage`) maps tiers to shards in one file; quality (`flaskborne:flask_quality`) sets step and maximum; the affix recipe (`flaskborne:flask_affix`) names template, base and material; breaking down a template (`flaskborne:template_salvage`) sets the number of shards.
 - **Mob drops** `data/<ns>/flaskborne/mob_drops/*.json`: flasks, shards and templates from chosen mobs by entity ids and tags, required tags, excluded types and the markers `apotheosis:invader`, `apotheosis:elite` and `brutalbosses:boss`, with priority. The boss drops are the file `bosses.json`, which picks the bosses by the entity tags `flaskborne:drops/tier_2..4`; the files `apotheosis.json`, `brutalbosses.json` and `renegades.json` only load with their mod. Switch a file off with `{"rules": []}`.
 - **Chest rules** `data/<ns>/flaskborne/chest_loot/*.json`: by table id, regular expression or dimension, with priority; results `flasks`, `shards` and `templates`. A rule of your pack replaces the mod's rule for its chests, so give it `templates` if those chests should give templates. Switch off one of the shipped files with `{"rules": []}`.
-- **Loot functions** `flaskborne:random_flask {"tier": N}` and `flaskborne:random_affix_template {"slot": "prefix|suffix|any", "roll_min": 0, "roll_max": 1}` for any loot table or pack script.
+- **Loot functions** `flaskborne:random_flask {"tier": N}` and `flaskborne:random_affix_template {"slot": "prefix|suffix|any"}` for any loot table or pack script.
 - **Which kills give charges:** entity tags `flaskborne:bosses`, `minibosses`, `grants_charges`, `animals`, `no_charges`, and the data map `flaskborne:kill_charges` (`data/flaskborne/data_maps/entity_type/kill_charges.json`, `{"charges": N}` per type or tag).
 - **Number of slots:** change **both** `data/flaskborne/curios/slots/flask.json` (`size`) and `data/flaskborne/accessories/slot/flask.json` (`amount`, with `"operation": "set"`); with Accessories, the Curios file alone is not enough. There are keys for slots 1 to 5.
 - **Accessories group** "Flasks": `data/flaskborne/accessories/group/flasks.json`, switch it off with `{"replace": true, "slots": []}`.
@@ -318,7 +320,17 @@ HUD mods can draw the flask slots themselves through the experimental API in `co
 
 - **Curios** (required): the slot type `flask` with its own empty slot icon.
 - **Accessories + Accessories Compatibility Layer:** the slots show up in the Accessories screen in their own group "Flasks" (also a tab in Gearscope). Right-click with a flask while both slots are full swaps it with slot 1, like armor.
-- **RunelessRPG:** mana flasks, through its API (`giveMana`: pays mana debt back first, no mana sickness). Without RunelessRPG there are no mana flasks and no mana recipes.
+- **Mana flasks** need one of RunelessRPG, Iron's Spells 'n Spellbooks or Ars Nouveau. RunelessRPG is used through its API (`giveMana`: pays mana debt back first, no mana sickness), the other two through their own mana, so their limits and bars stay in charge. Which pool a sip fills:
+
+  | Installed | One sip fills |
+  |---|---|
+  | one of the three mods | its mana |
+  | several of them, nothing that joins them | every pool, each by the same share of its own maximum |
+  | several of them with RunelessRPG Mana Bridge | the shared pool, once; a mod the bridge does not connect gets the same share on its own |
+  | Iron's Spells and Ars Nouveau joined by another mod (Ars 'n Spells, Ars Mana Bridge, Mana Unifier, Unified Mana) | the shared pool, once |
+  | none of them | there are no mana flasks and no mana recipes |
+
+  When the server (or a single player world) starts, one line in the log says what the mana flasks fill, for example `Mana flasks restore: RunelessRPG`.
 - **JEI:** every definition is its own entry; recipes, breaking down with examples, the bead chain, the smithing upgrade and an info page about where flasks come from.
 - **Lootr:** every player rolls their own Flaskborne loot in a Lootr chest, nothing is rolled twice.
 - **Statscope:** flasks get Statscope's item card with tier, slot, effect, charges, quality, the affix lines and the drink key.
@@ -336,9 +348,10 @@ HUD mods can draw the flask slots themselves through the experimental API in `co
 - Only NeoForge 1.21.1 for now; Curios is required.
 - Ctrl is also the sprint key (see Keys).
 - Changes to flask definitions and affix files take effect after the world is loaded again, not with `/reload`.
-- If a template does not fit a flask, the smithing table only shows vanilla's red arrow, without a text of its own; the template's tooltip says which flasks it fits.
-- If a pack changes the material of the affix recipe, the empty addition slot still shows the bead outline (the hint text names the new material).
-- A template on the mouse cursor (JEI's cheat mode) or on the ground has no roll yet; it rolls in a player's inventory.
+- If the smithing table can't use a template (one with a fixed affix that does not fit the flask), it only shows vanilla's red arrow, without a text of its own.
+- If a pack changes the material of the affix recipe, the empty addition slot still shows the shard outline (the hint text names the new material).
+- A flask from the smithing table rolls its new affix in a player's inventory or flask slot, not on the mouse cursor, on the ground or in a chest; until then its name shows "???".
+- With Unified Mana, a sip fills a smaller share of its shared pool: the share counts on Iron's own maximum, and that pool is bigger.
 - The JEI info pages of flasks and templates are longer than JEI's box; scroll them.
 - To change the number of slots, both slot files have to be changed.
 - Mods that cut chest loot afterwards (Loot Integrations) make flasks rarer in those chests.
@@ -366,18 +379,18 @@ The project uses the MultiLoader layout: shared code in `common`, loader-specifi
 |---|---|
 | `common` | Shared code and all resources (assets, data, language files); compiles against vanilla Minecraft only, no loader classes and no Curios |
 | `common` → `flask`, `drink`, `charge` | Definitions, components, flask values (`FlaskStats`), drinking, effects over time and effect windows, charging rules, markers |
-| `common` → `affix` | Affix registry and types, templates, the affix recipe, names and tooltip texts |
+| `common` → `affix` | Affix registry and types, templates, the affix recipe, the roll after smithing, names and tooltip texts |
 | `common` → `loot`, `recycle` | Mob drop and chest rules, loot functions, recycling recipes |
 | `common` → `hud`, `screen`, `config` | HUD element, layout editor, settings screen, JSON configs |
 | `common` → `api`, `platform` | API for HUD mods, service interfaces for everything that differs between loaders |
-| `neoforge` | Entry points, Curios slots, keys, network, events, commands, registration, compat (JEI, RunelessRPG, RarityCore, Apotheosis, Brutal Bosses) |
+| `neoforge` | Entry points, Curios slots, keys, network, events, commands, registration, compat (JEI, RunelessRPG, Iron's Spells, Ars Nouveau, RarityCore, Apotheosis, Brutal Bosses) |
 | `buildSrc` | Shared Gradle setup of the modules |
 
 ## Development
 
 Requires Java 21. Gradle 9.2.1 (wrapper), ModDevGradle, NeoForge 21.1.
 
-- Curios comes from the Modrinth Maven and is in the dev client and server; RunelessRPG (CurseMaven) and JEI are compile-only, RarityCore is used by reflection. No local jars are needed to build.
+- Curios comes from the Modrinth Maven and is in the dev client and server; RunelessRPG (CurseMaven), Iron's Spells, Iron's Lib and Ars Nouveau (Modrinth Maven) and JEI are compile-only, RarityCore is used by reflection. No local jars are needed to build.
 - For the dev runs, every jar in `libs/test/` (git-ignored) is added via `localRuntime`. Put the mods you want to test with there.
 
 ```
@@ -393,7 +406,7 @@ Requires Java 21. Gradle 9.2.1 (wrapper), ModDevGradle, NeoForge 21.1.
 3. Break a tier 2 flask down, make a bead, smelt it, raise the quality in the smithing table.
 4. With Accessories, RunelessRPG and JEI in `libs/test/`: group "Flasks", mana flasks, the JEI pages.
 5. Mod list → Flaskborne → Config: move the HUD element, try the frame and charge styles.
-6. `/flaskborne template flaskborne:generous 0.5` and `/flaskborne template flaskborne:wind 0.5`, put both on a flask in the smithing table, hold Ctrl over it, drink: the bar shows the effect window.
+6. `/flaskborne template prefix 16` and `/flaskborne template suffix 16`, use a few of both on a flask in the smithing table, hold Ctrl over it, drink: with a suffix, the bar shows the effect window.
 7. `runServer` and a client: slots, keys, charges and affixes work on a dedicated server.
 
 ## License and credits

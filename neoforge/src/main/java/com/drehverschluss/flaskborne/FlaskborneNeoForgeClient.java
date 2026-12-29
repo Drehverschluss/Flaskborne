@@ -60,7 +60,7 @@ public class FlaskborneNeoForgeClient {
                 .map(RecipeHolder::value)
                 .filter(FlaskAffixRecipe.class::isInstance)
                 .map(r -> ((FlaskAffixRecipe) r).addition().getItems())
-                .filter(items -> items.length > 0 && !items[0].is(FlaskMaterials.temperedBead()))
+                .filter(items -> items.length > 0 && !items[0].is(FlaskMaterials.shard()))
                 .<Component>map(items -> items[0].getHoverName())
                 .findFirst()
                 .orElse(null)));

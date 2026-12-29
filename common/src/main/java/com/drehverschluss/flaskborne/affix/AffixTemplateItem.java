@@ -1,14 +1,16 @@
 package com.drehverschluss.flaskborne.affix;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.flask.FlaskItem;
 import com.drehverschluss.flaskborne.platform.Services;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -18,49 +20,53 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The affix template {@code flaskborne:affix_template} (concept 9.2): one item, the affix and its roll are components.
- * A subclass of vanilla's smithing template, so the smithing table shows "Applies to" / "Ingredients" and the outlines of
- * the empty base and addition slots (flask P-03 from the block atlas, where Curios puts {@code textures/slot/}, and the
- * bead outline). Stack size 1 and rarity uncommon come from the loader ({@code ModifyDefaultComponentsEvent}); the
- * vanilla constructor takes no item properties (phase 8 report 1.1).
- *
- * <p>A template without a roll (creative, {@code /give}, quest rewards) rolls in its first inventory tick on the server;
- * without an affix it draws one by weight first. On the cursor and on the ground it does not roll (phase 8 report 1.4).
+ * The affix template {@code flaskborne:affix_template} (concept 9.2, 10): one item, what it does is in its components. Random
+ * templates come in two kinds, prefix and suffix; which affix they give is drawn after smithing ({@link AffixRolls}).
+ * Templates with a fixed affix stay possible. A subclass of vanilla's smithing template, so the smithing table shows
+ * "Applies to" / "Ingredients" and the outlines of the empty base and addition slots (flask P-03 from the block atlas, where
+ * Curios puts {@code textures/slot/}, and the shard outline). Stack size 16 and rarity uncommon come from the loader
+ * ({@code ModifyDefaultComponentsEvent}); the vanilla constructor takes no item properties (phase 8 report 1.1).
  */
 public class AffixTemplateItem extends SmithingTemplateItem {
     public static final String BASE_KEY = "item.flaskborne.affix_template";
     /** Outline of the empty base slot: the flask slot icon P-03 (block atlas through Curios). */
     public static final ResourceLocation EMPTY_FLASK_SLOT = Constants.id("slot/empty_flask_slot");
-    /** Outline of the empty addition slot: the tempered bead. */
-    public static final ResourceLocation EMPTY_BEAD_SLOT = Constants.id("item/empty_slot_tempered_bead");
+    /** Outline of the empty addition slot: the flask shard. */
+    public static final ResourceLocation EMPTY_SHARD_SLOT = Constants.id("item/empty_slot_flask_shard");
 
     public AffixTemplateItem() {
         super(Component.translatable(BASE_KEY + ".applies_to").withStyle(ChatFormatting.BLUE),
-                Component.translatable("item.flaskborne.tempered_bead").withStyle(ChatFormatting.BLUE),
+                Component.translatable("item.flaskborne.flask_shard").withStyle(ChatFormatting.BLUE),
                 Component.translatable(BASE_KEY + ".upgrade").withStyle(ChatFormatting.GRAY),
                 Component.translatable(BASE_KEY + ".base_slot"),
                 Component.translatable(BASE_KEY + ".additions_slot"),
                 List.of(EMPTY_FLASK_SLOT),
-                List.of(EMPTY_BEAD_SLOT));
+                List.of(EMPTY_SHARD_SLOT));
     }
 
-    /** Rolls a template that has none yet (server only, concept 9.2). */
+    /** Only a template without any data ({@code /give}) becomes a prefix or a suffix template here (server only). */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         super.inventoryTick(stack, level, entity, slotId, isSelected);
         if (!level.isClientSide()) {
-            AffixTemplates.roll(level.registryAccess(), stack, level.random);
+            AffixTemplates.ensureKind(level.registryAccess(), stack, level.random);
         }
     }
 
     /**
-     * "Generous Flask Template", "Flask Template of Clean Blood"; plain "Flask Template" without an affix or with one
-     * that is gone or invalid. Our language files are not loaded on a dedicated server: the client picks the text then.
+     * "Prefix Flask Template", "Suffix Flask Template"; with a fixed affix "Generous Flask Template", "Flask Template of
+     * Clean Blood"; plain "Flask Template" without any data or with an affix that is gone or invalid. Our language files are not loaded on a dedicated server: the client picks the text then.
      */
     @Override
     public Component getName(ItemStack stack) {
         Component base = AffixTexts.ownLanguage() ? Component.translatable(BASE_KEY)
                 : Component.translatableWithFallback(BASE_KEY, "Flask Template");
+        AffixSlot random = AffixTemplates.randomSlot(stack);
+        if (random != null) {
+            String key = BASE_KEY + ".random." + random.getSerializedName();
+            return AffixTexts.ownLanguage() ? Component.translatable(key) : Component.translatableWithFallback(key,
+                    random == AffixSlot.PREFIX ? "Prefix Flask Template" : "Suffix Flask Template");
+        }
         ResolvedAffix affix = AffixTemplates.resolve(Services.PLATFORM.currentRegistries(), stack);
         if (affix == null || !affix.valid()) {
             return base;
@@ -74,8 +80,10 @@ public class AffixTemplateItem extends SmithingTemplateItem {
     }
 
     /**
-     * Before vanilla's lines: "Prefix"/"Suffix" in the affix color, the effect with value and range, the restrictions of
-     * {@code applies_to}, "Not rolled yet" without a roll, a red line for an affix that is gone or invalid.
+     * Before vanilla's lines. Random template: "Random prefix, rolled after smithing" in the color of its kind and, with Ctrl
+     * held, the affixes it can give. Fixed affix: "Prefix"/"Suffix" in the affix color, the effect with value and range, the
+     * restrictions of {@code applies_to}, "Value rolled after smithing" without a roll, a red line for an affix that is gone
+     * or invalid.
      */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
@@ -84,7 +92,10 @@ public class AffixTemplateItem extends SmithingTemplateItem {
             registries = Services.PLATFORM.currentRegistries();
         }
         ResolvedAffix affix = AffixTemplates.resolve(registries, stack);
-        if (affix == null) {
+        AffixSlot random = AffixTemplates.randomSlot(stack);
+        if (random != null) {
+            appendRandom(random, registries, lines);
+        } else if (affix == null) {
             lines.add(Component.translatable("tooltip.flaskborne.affix_template.random").withStyle(ChatFormatting.GRAY));
         } else if (!affix.valid()) {
             lines.add(affix.problemLine());
@@ -100,12 +111,11 @@ public class AffixTemplateItem extends SmithingTemplateItem {
             lines.add(effect);
             lines.addAll(def.restrictions());
             if (affix.roll() == null) {
-                lines.add(Component.translatable("tooltip.flaskborne.affix_template.not_rolled").withStyle(ChatFormatting.DARK_GRAY));
+                lines.add(Component.translatable("tooltip.flaskborne.affix_template.value_after").withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        // vanilla's lines ("Applies to:", "Ingredients:"), but the ingredient named by the recipe the client knows
+        // vanilla's lines ("Applies to:", "Ingredients:") without its title (name and first line say it already), and the ingredient named by the recipe the client knows
         // (flaskborne:flask_affix, a pack may change it); vanilla's text is a fixed field
-        lines.add(Component.translatable(BASE_KEY + ".upgrade").withStyle(ChatFormatting.GRAY));
         lines.add(CommonComponents.EMPTY);
         lines.add(Component.translatable("item.minecraft.smithing_template.applies_to").withStyle(ChatFormatting.GRAY));
         lines.add(CommonComponents.space().append(
@@ -114,7 +124,25 @@ public class AffixTemplateItem extends SmithingTemplateItem {
         lines.add(CommonComponents.space().append(additionName().copy().withStyle(ChatFormatting.BLUE)));
     }
 
-    /** Hint on the empty addition slot of the smithing table: "Add a Tempered Bead", or the recipe's own material. */
+    /**
+     * "Random prefix, rolled after smithing"; with Ctrl held one line per affix the kind can give, the most frequent first
+     * (weight 0 is left out): "Generous: +10–20% amount recovered". Without Ctrl a hint at the key.
+     */
+    private static void appendRandom(AffixSlot slot, @Nullable HolderLookup.Provider registries, List<Component> lines) {
+        String name = slot.getSerializedName();
+        lines.add(Component.translatable("tooltip.flaskborne.affix_template.random." + name).withColor(AffixColors.slotColor(slot)));
+        if (!FlaskItem.affixDetailsShown()) {
+            lines.add(Component.translatable("tooltip.flaskborne.affix_template.hold_ctrl").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        Affixes.drawable(registries, slot).stream()
+                .sorted(Comparator.comparingInt((Holder.Reference<AffixDefinition> h) -> -h.value().weight()))
+                .map(h -> new ResolvedAffix(slot, h.key(), h.value(), null))
+                .forEach(a -> lines.add(Component.translatable("tooltip.flaskborne.affix_template.possible",
+                        a.name().copy().withColor(a.color()), a.description(registries)).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** Hint on the empty addition slot of the smithing table: "Add a Flask Shard", or the recipe's own material. */
     @Override
     public Component getAdditionSlotDescription() {
         Component shown = FlaskAffixRecipe.shownAddition();
@@ -122,15 +150,9 @@ public class AffixTemplateItem extends SmithingTemplateItem {
                 : Component.translatable(BASE_KEY + ".additions_slot.other", shown);
     }
 
-    /** Name of the addition of the affix recipe (Tempered Bead unless a pack changed the recipe). */
+    /** Name of the addition of the affix recipe (Flask Shard unless a pack changed the recipe). */
     private static Component additionName() {
         Component shown = FlaskAffixRecipe.shownAddition();
-        return shown != null ? shown : Component.translatable("item.flaskborne.tempered_bead");
-    }
-
-    /** The affix key of a template stack, or null. */
-    @Nullable
-    public static ResourceKey<AffixDefinition> affixKey(ItemStack stack) {
-        return stack.get(AffixComponents.AFFIX);
+        return shown != null ? shown : Component.translatable("item.flaskborne.flask_shard");
     }
 }

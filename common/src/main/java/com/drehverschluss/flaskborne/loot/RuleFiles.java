@@ -77,9 +77,18 @@ public final class RuleFiles {
                 return DataResult.error(() -> where + message);
             }
             unknownKeys(kind, file, where, entry);
+            if (hasLegacyRolls(entry)) {
+                LegacyRolls.seen();
+            }
             out.add(kind.placer().at(rule.getOrThrow(), file, i));
         }
         return DataResult.success(out);
+    }
+
+    /** Does the rule still have {@code templates.roll_min} or {@code roll_max} from 0.2.0 (ignored)? */
+    private static boolean hasLegacyRolls(JsonElement entry) {
+        return entry.isJsonObject() && entry.getAsJsonObject().get("templates") instanceof JsonObject templates
+                && (templates.has("roll_min") || templates.has("roll_max"));
     }
 
     /** One WARN line for keys a rule does not know (most likely typos); the rule still loads. */

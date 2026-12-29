@@ -1,5 +1,7 @@
 package com.drehverschluss.flaskborne.affix;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.HolderLookup;
@@ -9,7 +11,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/** Template stacks: creating, rolling, looking up their affix. */
+/**
+ * Template stacks (concept 10): random templates of two kinds (prefix, suffix), which stack, and templates with a fixed
+ * affix (found in 0.2.0, commands, packs).
+ */
 public final class AffixTemplates {
     private static Supplier<? extends Item> item = () -> {
         throw new IllegalStateException("Affix template item not registered yet");
@@ -30,7 +35,24 @@ public final class AffixTemplates {
         return !stack.isEmpty() && stack.is(item());
     }
 
-    /** A template with this affix and roll (roll null = not rolled yet, it rolls in the inventory). */
+    /** {@code count} random templates of this kind: affix and value are drawn after smithing. They all stack. */
+    public static ItemStack random(AffixSlot slot, int count) {
+        ItemStack stack = new ItemStack(item(), count);
+        stack.set(AffixComponents.AFFIX_SLOT, slot);
+        return stack;
+    }
+
+    /** The same as full stacks and a rest (nothing for a count of 0). */
+    public static List<ItemStack> randomStacks(AffixSlot slot, int count) {
+        List<ItemStack> out = new ArrayList<>();
+        int max = new ItemStack(item()).getMaxStackSize();
+        for (int left = count; left > 0; left -= max) {
+            out.add(random(slot, Math.min(left, max)));
+        }
+        return out;
+    }
+
+    /** A template with a fixed affix (roll null = only the value is drawn after smithing). */
     public static ItemStack create(ResourceKey<AffixDefinition> affix, @Nullable Float roll) {
         ItemStack stack = new ItemStack(item());
         stack.set(AffixComponents.AFFIX, affix);
@@ -40,14 +62,15 @@ public final class AffixTemplates {
         return stack;
     }
 
-    /** One template without a roll per drawable affix, sorted (creative tab, JEI). */
+    /** One random template per kind that has a drawable affix, prefix first (creative tab, JEI). */
     public static List<ItemStack> allTemplates(@Nullable HolderLookup.Provider registries) {
-        return Affixes.drawable(registries, null).stream().map(h -> create(h.key(), null)).toList();
+        return Arrays.stream(AffixSlot.values()).filter(slot -> !Affixes.drawable(registries, slot).isEmpty())
+                .map(slot -> random(slot, 1)).toList();
     }
 
     /**
-     * The affix of a template looked up; its slot is the affix's own slot (prefix if the affix is gone). Null if the
-     * template has no affix at all.
+     * The fixed affix of a template looked up; its slot is the affix's own slot (prefix if the affix is gone). Null for a
+     * random template and one without any data.
      */
     @Nullable
     public static ResolvedAffix resolve(@Nullable HolderLookup.Provider registries, ItemStack stack) {
@@ -60,33 +83,36 @@ public final class AffixTemplates {
         return new ResolvedAffix(slot, key, def, stack.get(AffixComponents.AFFIX_ROLL));
     }
 
+    /** The kind of a random template; null for a template with a fixed affix or without any data. */
+    @Nullable
+    public static AffixSlot randomSlot(ItemStack stack) {
+        return stack.has(AffixComponents.AFFIX) ? null : stack.get(AffixComponents.AFFIX_SLOT);
+    }
+
     /**
-     * Rolls what is missing (concept 9.2): without an affix one is drawn by weight from all drawable affixes, without a
-     * roll it is drawn evenly from 0 to 1. A template whose affix is gone or invalid is not changed. Returns true if the
-     * stack changed.
+     * A kind for loot: the wanted one, or for null either with the same chance (the other one if a pack left a kind without
+     * a drawable affix). Null if there is nothing to draw.
      */
-    public static boolean roll(@Nullable HolderLookup.Provider registries, ItemStack stack, RandomSource random) {
-        if (registries == null || !isTemplate(stack)) {
+    @Nullable
+    public static AffixSlot drawSlot(@Nullable HolderLookup.Provider registries, @Nullable AffixSlot wanted, RandomSource random) {
+        List<AffixSlot> slots = Arrays.stream(AffixSlot.values())
+                .filter(slot -> (wanted == null || wanted == slot) && !Affixes.drawable(registries, slot).isEmpty()).toList();
+        return slots.isEmpty() ? null : slots.get(slots.size() == 1 ? 0 : random.nextInt(slots.size()));
+    }
+
+    /**
+     * A template without any data ({@code /give}, old quest rewards) gets a kind, prefix or suffix with the same chance, for
+     * the whole stack. Every other template stays as it is. Returns true if the stack changed.
+     */
+    public static boolean ensureKind(@Nullable HolderLookup.Provider registries, ItemStack stack, RandomSource random) {
+        if (registries == null || !isTemplate(stack) || stack.has(AffixComponents.AFFIX) || stack.has(AffixComponents.AFFIX_SLOT)) {
             return false;
         }
-        boolean changed = false;
-        ResourceKey<AffixDefinition> key = stack.get(AffixComponents.AFFIX);
-        if (key == null) {
-            key = Affixes.pick(registries, null, random);
-            if (key == null) {
-                return false;
-            }
-            stack.set(AffixComponents.AFFIX, key);
-            changed = true;
+        AffixSlot slot = drawSlot(registries, null, random);
+        if (slot == null) {
+            return false;
         }
-        AffixDefinition def = Affixes.lookup(registries, key).orElse(null);
-        if (def == null || !def.isValid()) {
-            return changed;
-        }
-        if (!stack.has(AffixComponents.AFFIX_ROLL)) {
-            stack.set(AffixComponents.AFFIX_ROLL, random.nextFloat());
-            changed = true;
-        }
-        return changed;
+        stack.set(AffixComponents.AFFIX_SLOT, slot);
+        return true;
     }
 }

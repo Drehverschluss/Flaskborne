@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.client;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixColors;
 import com.drehverschluss.flaskborne.affix.AffixSlot;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
 import com.drehverschluss.flaskborne.affix.ResolvedAffix;
@@ -27,7 +28,8 @@ import org.jetbrains.annotations.Nullable;
  * {@code assets/<any namespace>/models/item/affix_template/*.json} is loaded as an extra model, and the item model
  * {@code flaskborne:item/affix_template} is wrapped so that it shows the model named in the affix ({@code model}) or the
  * prefix/suffix base model. Layer 1 of the shown model is tinted with the affix color; a model without a tinted layer
- * keeps its own colors. Without a known affix: the prefix base model, not tinted.
+ * keeps its own colors. A random template shows the base model and color of its kind. Without a kind or known affix: the
+ * prefix base model, not tinted.
  */
 public final class AffixTemplateModels {
     private static final String FOLDER = "models/item/affix_template";
@@ -70,12 +72,22 @@ public final class AffixTemplateModels {
         if (tintIndex != 1) {
             return -1;
         }
+        AffixSlot random = AffixTemplates.randomSlot(stack);
+        if (random != null) {
+            return 0xFF000000 | AffixColors.slotColor(random);
+        }
         ResolvedAffix affix = AffixTemplates.resolve(ClientRegistries.current(), stack);
         return affix != null && affix.known() ? 0xFF000000 | affix.color() : -1;
     }
 
     @Nullable
     private static BakedModel forAffix(ItemStack stack, @Nullable ClientLevel level) {
+        AffixSlot random = AffixTemplates.randomSlot(stack);
+        if (random != null) {
+            BakedModel model = Minecraft.getInstance().getModelManager().getModel(
+                    ModelResourceLocation.standalone(random == AffixSlot.SUFFIX ? SUFFIX_MODEL : PREFIX_MODEL));
+            return model == Minecraft.getInstance().getModelManager().getMissingModel() ? null : model;
+        }
         RegistryAccess registries = level != null ? level.registryAccess() : ClientRegistries.current();
         ResolvedAffix affix = AffixTemplates.resolve(registries, stack);
         if (affix == null || !affix.known()) {

@@ -1,8 +1,9 @@
 package com.drehverschluss.flaskborne.compat.jei;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixComponents;
 import com.drehverschluss.flaskborne.affix.AffixDefinition;
-import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
+import com.drehverschluss.flaskborne.affix.AffixSlot;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
 import com.drehverschluss.flaskborne.affix.Affixes;
 import com.drehverschluss.flaskborne.affix.FlaskAffixRecipe;
@@ -13,14 +14,20 @@ import com.drehverschluss.flaskborne.recycle.FlaskQualityRecipe;
 import com.drehverschluss.flaskborne.recycle.FlaskSalvageRecipe;
 import com.drehverschluss.flaskborne.recycle.TemplateSalvageRecipe;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
+import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
+import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.extensions.vanilla.smithing.ISmithingCategoryExtension;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -59,19 +66,19 @@ import org.jetbrains.annotations.Nullable;
  *       the templates ({@code flaskborne:template_salvage}, hidden the same way),</li>
  *   <li>the quality recipe in the smithing category with an empty template slot (JEI only shows it with an extension,
  *       phase 1 report 8),</li>
- *   <li>the affix recipe ({@code flaskborne:flask_affix}): one smithing example per drawable affix through a second
- *       extension (template of that affix, every flask it fits, the same flasks with the affix at the roll
- *       {@link #EXAMPLE_ROLL}); the real recipe is hidden (phase 8 report 1.3),</li>
+ *   <li>the affix recipe ({@code flaskborne:flask_affix}): one smithing example per kind of random template (prefix, suffix)
+ *       through a second extension: every flask, and as the result the shown flask with one possible affix after the other
+ *       at the roll {@link #EXAMPLE_ROLL}; the real recipe is hidden (phase 8 report 1.3),</li>
  *   <li>info pages on every flask (where flasks come from, recycling, affixes) and on every template (where templates come
  *       from, how they are used, breaking them down),</li>
- *   <li>one entry per affix template affix (the roll is no subtype), the drawable affixes as extra entries.</li>
+ *   <li>one entry per kind of affix template; a template with a fixed affix counts by its affix (the roll is no subtype).</li>
  * </ul>
  * Shards to bead and the furnace are normal recipes that JEI shows by itself.
  */
 @JeiPlugin
 public class FlaskborneJeiPlugin implements IModPlugin {
     private static final ResourceLocation UID = Constants.id("jei_plugin");
-    /** The roll of templates and results in the affix examples: the middle of the range, easy to recognize. */
+    /** The roll of the results in the affix examples: the middle of the range, easy to recognize. */
     public static final float EXAMPLE_ROLL = 0.5F;
 
     @Override
@@ -96,24 +103,31 @@ public class FlaskborneJeiPlugin implements IModPlugin {
                 return key == null ? "" : key.location().toString();
             }
         });
-        // templates: one subtype per affix; the roll is not part of it (phase 8 report 1.3)
+        // templates: one subtype per kind or fixed affix; the roll is not part of it (phase 8 report 1.3)
         registration.registerSubtypeInterpreter(AffixTemplates.item(), new ISubtypeInterpreter<ItemStack>() {
             @Override
             @Nullable
             public Object getSubtypeData(ItemStack stack, UidContext context) {
-                return AffixTemplateItem.affixKey(stack);
+                return templateSubtype(stack);
             }
 
             @Override
             @SuppressWarnings("deprecation")
             public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
-                ResourceKey<AffixDefinition> key = AffixTemplateItem.affixKey(stack);
-                return key == null ? "" : key.location().toString();
+                Object subtype = templateSubtype(stack);
+                return subtype instanceof ResourceKey<?> key ? key.location().toString() : subtype == null ? "" : subtype.toString();
             }
         });
     }
 
-    /** One template (not rolled) per drawable affix: weight 0 and invalid affixes are left out. */
+    /** The fixed affix or the kind of a template, null without any data. */
+    @Nullable
+    private static Object templateSubtype(ItemStack stack) {
+        ResourceKey<AffixDefinition> affix = stack.get(AffixComponents.AFFIX);
+        return affix != null ? affix : AffixTemplates.randomSlot(stack);
+    }
+
+    /** The two kinds of random templates. */
     @Override
     public void registerExtraIngredients(IExtraIngredientRegistration registration) {
         RegistryAccess registries = registries();
@@ -153,7 +167,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
             @Override
             public <T extends IIngredientAcceptor<T>> void setBase(AffixExample recipe, T acceptor) {
-                acceptor.addItemStacks(recipe.bases());
+                acceptor.addItemStacks(recipe.examples().keySet().stream().toList());
             }
 
             @Override
@@ -164,6 +178,18 @@ public class FlaskborneJeiPlugin implements IModPlugin {
             @Override
             public <T extends IIngredientAcceptor<T>> void setOutput(AffixExample recipe, T acceptor) {
                 acceptor.addItemStacks(recipe.results());
+            }
+
+            /** The result always belongs to the flask that is shown, and goes through the affixes it can get. */
+            @Override
+            public void onDisplayedIngredientsUpdate(AffixExample recipe, IRecipeSlotDrawable template, IRecipeSlotDrawable base,
+                                                     IRecipeSlotDrawable addition, IRecipeSlotDrawable output, IFocusGroup focuses) {
+                List<ItemStack> results = base.getDisplayedItemStack().map(recipe::resultsFor).orElse(List.of());
+                if (results.isEmpty()) {
+                    output.clearDisplayOverrides();
+                } else {
+                    output.createDisplayOverrides().addItemStacks(results);
+                }
             }
         });
     }
@@ -188,11 +214,22 @@ public class FlaskborneJeiPlugin implements IModPlugin {
     }
 
     /**
-     * A smithing recipe only JEI sees: one affix of a {@code flaskborne:flask_affix} recipe with its example flasks (bases
-     * and results in the same order). The game never uses it.
+     * A smithing recipe only JEI sees: one kind of random template of a {@code flaskborne:flask_affix} recipe with every
+     * flask it works on and what can become of it (one stack per possible affix). The game never uses it.
      */
-    record AffixExample(ItemStack template, List<ItemStack> bases, Ingredient addition, List<ItemStack> results)
+    record AffixExample(ItemStack template, Map<ItemStack, List<ItemStack>> examples, Ingredient addition)
             implements SmithingRecipe {
+        List<ItemStack> results() {
+            return examples.values().stream().flatMap(List::stream).toList();
+        }
+
+        /** The possible results of the flask that is shown (by its definition). */
+        List<ItemStack> resultsFor(ItemStack flask) {
+            ResourceKey<FlaskDefinition> key = Flasks.key(flask);
+            return examples.entrySet().stream().filter(e -> Objects.equals(Flasks.key(e.getKey()), key))
+                    .map(Map.Entry::getValue).findFirst().orElse(List.of());
+        }
+
         @Override
         public boolean matches(SmithingRecipeInput input, Level level) {
             return false;
@@ -205,7 +242,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
 
         @Override
         public ItemStack getResultItem(HolderLookup.Provider registries) {
-            return results.isEmpty() ? ItemStack.EMPTY : results.get(0).copy();
+            return results().isEmpty() ? ItemStack.EMPTY : results().get(0).copy();
         }
 
         @Override
@@ -240,7 +277,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
         List<ItemStack> templates = AffixTemplates.allTemplates(registries);
         registration.addRecipes(RecipeTypes.CRAFTING, salvageExamples(registries, recipes));
         registration.addRecipes(RecipeTypes.CRAFTING, templateSalvageExamples(recipes, templates));
-        registration.addRecipes(RecipeTypes.SMITHING, affixExamples(registries, recipes, flasks));
+        registration.addRecipes(RecipeTypes.SMITHING, affixExamples(registries, recipes, flasks, templates));
         if (!flasks.isEmpty()) {
             registration.addIngredientInfo(flasks, VanillaTypes.ITEM_STACK,
                     Component.translatable("jei.flaskborne.flask_info.origin"),
@@ -280,7 +317,7 @@ public class FlaskborneJeiPlugin implements IModPlugin {
         return out;
     }
 
-    /** One shapeless example per template salvage recipe: any template (all drawable affixes cycle) -> its shards. */
+    /** One shapeless example per template salvage recipe: any template (both kinds cycle) -> its shards. */
     private static List<RecipeHolder<CraftingRecipe>> templateSalvageExamples(RecipeManager recipes, List<ItemStack> templates) {
         List<RecipeHolder<CraftingRecipe>> out = new ArrayList<>();
         Ingredient template = templates.isEmpty() ? Ingredient.of(AffixTemplates.item())
@@ -296,40 +333,37 @@ public class FlaskborneJeiPlugin implements IModPlugin {
     }
 
     /**
-     * One smithing example per affix recipe and drawable affix that fits at least one flask: the template of the affix
-     * (roll {@link #EXAMPLE_ROLL}), the flasks it fits and the same flasks with the affix, made by the recipe's own rules
-     * ({@link FlaskAffixRecipe#apply}).
+     * One smithing example per affix recipe and kind of random template: the flasks it works on (by the recipe's own rules,
+     * {@link FlaskAffixRecipe#apply}) and per flask one result for each affix it can get, the most frequent first.
      */
     private static List<RecipeHolder<SmithingRecipe>> affixExamples(RegistryAccess registries, RecipeManager recipes,
-                                                                    List<ItemStack> flasks) {
+                                                                    List<ItemStack> flasks, List<ItemStack> templates) {
         List<RecipeHolder<SmithingRecipe>> out = new ArrayList<>();
         for (RecipeHolder<SmithingRecipe> holder : recipes.getAllRecipesFor(RecipeType.SMITHING)) {
             if (!(holder.value() instanceof FlaskAffixRecipe recipe)) {
                 continue;
             }
-            for (Holder.Reference<AffixDefinition> affix : Affixes.drawable(registries, null)) {
-                ItemStack template = AffixTemplates.create(affix.key(), EXAMPLE_ROLL);
-                if (!recipe.template().test(template)) {
+            for (ItemStack template : templates) {
+                AffixSlot slot = AffixTemplates.randomSlot(template);
+                if (slot == null || !recipe.template().test(template)) {
                     continue;
                 }
-                List<ItemStack> bases = new ArrayList<>();
-                List<ItemStack> results = new ArrayList<>();
+                Map<ItemStack, List<ItemStack>> examples = new LinkedHashMap<>();
                 for (ItemStack flask : flasks) {
-                    if (!recipe.base().test(flask)) {
+                    FlaskDefinition def = Flasks.validDefinition(registries, flask);
+                    if (def == null || !recipe.base().test(flask) || FlaskAffixRecipe.apply(registries, template, flask).isEmpty()) {
                         continue;
                     }
-                    ItemStack result = FlaskAffixRecipe.apply(registries, template, flask);
-                    if (!result.isEmpty()) {
-                        bases.add(flask);
-                        results.add(result);
-                    }
+                    examples.put(flask, Affixes.drawableFor(registries, slot, def).stream()
+                            .sorted(Comparator.comparingInt((Holder.Reference<AffixDefinition> h) -> -h.value().weight()))
+                            .map(h -> FlaskAffixRecipe.withAffix(registries, flask, slot, new AffixComponents.Entry(h.key(), EXAMPLE_ROLL)))
+                            .toList());
                 }
-                if (bases.isEmpty()) {
-                    continue;
+                if (!examples.isEmpty()) {
+                    ResourceLocation id = Constants.id("jei/" + holder.id().getNamespace() + "/" + holder.id().getPath() + "/"
+                            + slot.getSerializedName());
+                    out.add(new RecipeHolder<>(id, new AffixExample(template, examples, recipe.addition())));
                 }
-                ResourceLocation id = Constants.id("jei/" + holder.id().getNamespace() + "/" + holder.id().getPath() + "/"
-                        + affix.key().location().getNamespace() + "/" + affix.key().location().getPath());
-                out.add(new RecipeHolder<>(id, new AffixExample(template, bases, recipe.addition(), results)));
             }
         }
         return out;

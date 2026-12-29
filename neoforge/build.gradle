@@ -94,6 +94,11 @@ dependencies {
     // NeoForge module only: ManaChangeEvent.Reason hangs on NeoForge's Event, common only sees IManaBridge.
     compileOnly("curse.maven:runelessrpg-${runelessrpg_curseforge}") { transitive = false }
 
+    // Iron's Spells 'n Spellbooks with its library and Ars Nouveau (optional, mana flasks): compile time only, only called.
+    compileOnly("maven.modrinth:irons-spells-n-spellbooks:${irons_spellbooks_version}") { transitive = false }
+    compileOnly("maven.modrinth:irons-lib:${irons_lib_version}") { transitive = false }
+    compileOnly("maven.modrinth:ars-nouveau:${ars_nouveau_version}") { transitive = false }
+
     // Local test mods (git-ignored libs/test), only present in the dev runs (not in the pack runs)
     if (!packRun) localRuntime fileTree(dir: rootProject.file('libs/test'), include: '*.jar')
 }

@@ -21,8 +21,6 @@
     "max": 2
   },
   "templates": {
-    "chance": 0.06,
-    "roll_min": 0,
-    "roll_max": 1
+    "chance": 0.06
   }
 }

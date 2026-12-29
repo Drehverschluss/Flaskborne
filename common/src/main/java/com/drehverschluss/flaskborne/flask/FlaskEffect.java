@@ -1,22 +1,22 @@
 package com.drehverschluss.flaskborne.flask;
 
 import com.drehverschluss.flaskborne.platform.Services;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * A kind of effect a flask can have (life, mana, later utility effects).
  *
  * @param id          id used in the definition files ({@code "effect": "flaskborne:life"})
- * @param requiredMod mod that must be installed for this effect to work, or null
+ * @param requiredMods one of these mods must be installed for this effect to work; empty = always works
  * @param color       ARGB color of the particles of a sip (later utility kinds bring their own)
  * @param applier     what the effect does with an amount (server side, called once per credit step)
  * @param maximum     the player's maximum of this effect (max life, max mana): the base of {@code amount_percent}
  */
-public record FlaskEffect(ResourceLocation id, @Nullable String requiredMod, int color, Applier applier,
+public record FlaskEffect(ResourceLocation id, List<String> requiredMods, int color, Applier applier,
                           Maximum maximum) {
     /** Gives an amount of this effect to a player (server only). */
     @FunctionalInterface
@@ -38,9 +38,9 @@ public record FlaskEffect(ResourceLocation id, @Nullable String requiredMod, int
         }
     }
 
-    /** Is the effect usable in this game (its mod, if any, is installed). */
+    /** Is the effect usable in this game (one of its mods, if it needs any, is installed). */
     public boolean available() {
-        return requiredMod == null || Services.PLATFORM.isModLoaded(requiredMod);
+        return requiredMods.isEmpty() || requiredMods.stream().anyMatch(Services.PLATFORM::isModLoaded);
     }
 
     /** Gives {@code amount} to the player; nothing for 0 or less. */

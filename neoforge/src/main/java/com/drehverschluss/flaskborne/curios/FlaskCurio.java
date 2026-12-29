@@ -1,6 +1,7 @@
 package com.drehverschluss.flaskborne.curios;
 
 import com.drehverschluss.flaskborne.Constants;
+import com.drehverschluss.flaskborne.affix.AffixRolls;
 import com.drehverschluss.flaskborne.config.FlaskborneServerConfig;
 import com.drehverschluss.flaskborne.flask.EquippedFlasks;
 import com.drehverschluss.flaskborne.flask.Flasks;
@@ -63,13 +64,15 @@ public final class FlaskCurio implements ICurioItem {
     }
 
     /**
-     * Rarity by definition for equipped flasks (server, phase 6.5): only {@code stack.set} on the stack in the slot,
-     * so nothing is unequipped and the charges stay (concept 3.1).
+     * Rarity by definition for equipped flasks (server, phase 6.5) and, as a safeguard, the roll of a flask that got here
+     * without an inventory tick after smithing (concept 10): only {@code stack.set} on the stack in the slot, so nothing is
+     * unequipped and the charges stay (concept 3.1).
      */
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         if (slotContext != null && slotContext.entity() != null && !slotContext.entity().level().isClientSide()) {
             Flasks.alignRarity(slotContext.entity().level().registryAccess(), stack);
+            AffixRolls.tick(stack, slotContext.entity());
         }
     }
 

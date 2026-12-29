@@ -4,8 +4,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Giving mana to a player through the mana mod (NeoForge: RunelessRPG). Without the mana mod the loader returns
- * {@link #NONE}, which does nothing; the mana flask definitions are not loaded then anyway.
+ * Giving mana to a player through the installed mana mods (NeoForge: RunelessRPG, Iron's Spells 'n Spellbooks, Ars Nouveau).
+ * Without a mana mod the loader uses {@link #NONE}, which does nothing; the mana flask definitions are not loaded then
+ * anyway. With several separate pools the amount counts in the units of the first one and every other pool gets the same
+ * share of its own maximum.
  */
 public interface IManaBridge {
     /** No mana mod installed: does nothing. */
@@ -41,7 +43,8 @@ public interface IManaBridge {
 
     /**
      * The player's max mana (base of {@code amount_percent}), NaN without a mana mod or where it is not known. Read on the
-     * server at the moment of a sip, on the client for the tooltip.
+     * server at the moment of a sip, on the client for the tooltip. With several separate pools: the maximum of the first one
+     * on the server, NaN on the client (the tooltip then shows only the share).
      */
     double maxMana(Player player);
 

@@ -2,6 +2,7 @@ package com.drehverschluss.flaskborne.event;
 
 import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.loot.ChestLootRules;
+import com.drehverschluss.flaskborne.loot.LegacyRolls;
 import com.drehverschluss.flaskborne.loot.MobDropRules;
 import com.drehverschluss.flaskborne.loot.RuleFiles;
 import com.google.gson.JsonElement;
@@ -30,21 +31,25 @@ public final class RuleFilesListener extends SimplePreparableReloadListener<Map<
     /** "chest loot", "mob drop" (for log lines). */
     private final String name;
     private final Function<Map<ResourceLocation, JsonElement>, RuleFiles.LoadResult> loader;
+    /** The listener that runs last: loot tables and both kinds of rules are read by then. */
+    private final boolean last;
 
-    private RuleFilesListener(String directory, String name, Function<Map<ResourceLocation, JsonElement>, RuleFiles.LoadResult> loader) {
+    private RuleFilesListener(String directory, String name, Function<Map<ResourceLocation, JsonElement>, RuleFiles.LoadResult> loader,
+                              boolean last) {
         this.files = FileToIdConverter.json(directory);
         this.name = name;
         this.loader = loader;
+        this.last = last;
     }
 
     /** {@code data/<namespace>/flaskborne/chest_loot/*.json} */
     public static RuleFilesListener chestLoot() {
-        return new RuleFilesListener("flaskborne/chest_loot", "chest loot", ChestLootRules::load);
+        return new RuleFilesListener("flaskborne/chest_loot", "chest loot", ChestLootRules::load, false);
     }
 
     /** {@code data/<namespace>/flaskborne/mob_drops/*.json} */
     public static RuleFilesListener mobDrops() {
-        return new RuleFilesListener("flaskborne/mob_drops", "mob drop", MobDropRules::load);
+        return new RuleFilesListener("flaskborne/mob_drops", "mob drop", MobDropRules::load, true);
     }
 
     private String capitalized() {
@@ -83,5 +88,8 @@ public final class RuleFilesListener extends SimplePreparableReloadListener<Map<
         RuleFiles.LoadResult result = loader.apply(active);
         Constants.LOG.info("Loaded {} {} rule(s) from {} file(s) ({} left out by conditions, {} invalid)",
                 result.rules(), name, result.files(), found.size() - active.size(), result.broken());
+        if (last) {
+            LegacyRolls.report();
+        }
     }
 }

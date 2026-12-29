@@ -1,7 +1,13 @@
 package com.drehverschluss.flaskborne.flask;
 
+import com.drehverschluss.flaskborne.affix.AffixColors;
+import com.drehverschluss.flaskborne.affix.AffixComponents;
+import com.drehverschluss.flaskborne.affix.AffixComponents.PendingAffix;
+import com.drehverschluss.flaskborne.affix.AffixDefinition;
+import com.drehverschluss.flaskborne.affix.AffixRolls;
 import com.drehverschluss.flaskborne.affix.AffixSlot;
 import com.drehverschluss.flaskborne.affix.AffixTexts;
+import com.drehverschluss.flaskborne.affix.Affixes;
 import com.drehverschluss.flaskborne.affix.ResolvedAffix;
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
@@ -61,6 +67,11 @@ public class FlaskItem extends Item {
         affixDetails = held;
     }
 
+    /** Is the key for the affix details held (templates list what they can give then)? */
+    public static boolean affixDetailsShown() {
+        return affixDetails.getAsBoolean();
+    }
+
     /** Set by the client entry point: whether names show the affixes (client config, only on the client thread). */
     public static void setAffixesInName(BooleanSupplier inName) {
         affixesInName = inName;
@@ -87,12 +98,14 @@ public class FlaskItem extends Item {
 
     /**
      * Rarity by definition for flasks in a player's inventory (server): catches stacks made without a copy, e.g. by
-     * {@code /give} with components. Equipped flasks are aligned by the slot mod's tick (loader module).
+     * {@code /give} with components. A flask fresh from the smithing table rolls its new affix here ({@link AffixRolls}).
+     * Equipped flasks get both by the slot mod's tick (loader module).
      */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (!level.isClientSide()) {
             Flasks.alignRarity(level.registryAccess(), stack);
+            AffixRolls.tick(stack, entity);
         }
     }
 
@@ -103,7 +116,7 @@ public class FlaskItem extends Item {
         if (key == null || Flasks.validDefinition(registries, stack) == null) {
             return Component.translatable(UNKNOWN_KEY);
         }
-        return withAffixes(definitionName(key), FlaskStats.of(registries, stack));
+        return withAffixes(definitionName(key), FlaskStats.of(registries, stack), stack.get(AffixComponents.PENDING_AFFIX));
     }
 
     /** The name of the definition alone ("Gilded Life Flask"). */
@@ -121,11 +134,12 @@ public class FlaskItem extends Item {
     /**
      * {@code <prefix> <name> <suffix>} with a format per language ({@code item.flaskborne.flask.affixes.prefix},
      * {@code .suffix}, {@code .both}): "Generous Gilded Life Flask of Clean Blood". An affix that is gone or invalid is
-     * left out; the client config can switch the affixes off in names.
+     * left out; the client config can switch the affixes off in names. The slot of a roll that is still open shows "???"
+     * instead of the affix that goes.
      */
-    private static Component withAffixes(Component name, FlaskStats stats) {
-        Optional<ResolvedAffix> prefix = stats.working(AffixSlot.PREFIX);
-        Optional<ResolvedAffix> suffix = stats.working(AffixSlot.SUFFIX);
+    private static Component withAffixes(Component name, FlaskStats stats, @Nullable PendingAffix pending) {
+        Optional<Component> prefix = nameOf(AffixSlot.PREFIX, stats, pending);
+        Optional<Component> suffix = nameOf(AffixSlot.SUFFIX, stats, pending);
         if ((prefix.isEmpty() && suffix.isEmpty()) || !affixesInName.getAsBoolean()) {
             return name;
         }
@@ -133,17 +147,22 @@ public class FlaskItem extends Item {
         Object[] args;
         if (prefix.isPresent() && suffix.isPresent()) {
             format = "both";
-            args = new Object[] {prefix.get().name(), name, suffix.get().name()};
+            args = new Object[] {prefix.get(), name, suffix.get()};
         } else if (prefix.isPresent()) {
             format = "prefix";
-            args = new Object[] {prefix.get().name(), name};
+            args = new Object[] {prefix.get(), name};
         } else {
             format = "suffix";
-            args = new Object[] {name, suffix.get().name()};
+            args = new Object[] {name, suffix.get()};
         }
         String key = BASE_KEY + ".affixes." + format;
         return AffixTexts.ownLanguage() ? Component.translatable(key, args)
                 : Component.translatableWithFallback(key, format.equals("both") ? "%s %s %s" : "%s %s", args);
+    }
+
+    private static Optional<Component> nameOf(AffixSlot slot, FlaskStats stats, @Nullable PendingAffix pending) {
+        return pending != null && pending.slot() == slot ? Optional.of(Component.literal("???"))
+                : stats.working(slot).map(ResolvedAffix::name);
     }
 
     @Override
@@ -166,11 +185,17 @@ public class FlaskItem extends Item {
         }
         int quality = Flasks.quality(stack);
         // the numbers with quality and prefixes (P1 to P5); P6, P7 and P8 only in their affix line
+        PendingAffix pending = stack.get(AffixComponents.PENDING_AFFIX);
+        if (pending != null) {
+            // the affix that goes with the open roll does not count any more in what the player reads
+            stack = stack.copy();
+            Flasks.changeKeepingCharges(registries, stack, s -> Affixes.set(s, pending.slot(), Optional.empty()));
+        }
         FlaskStats stats = FlaskStats.of(registries, stack);
         lines.add(effectLine(stats, tooltipPlayer.get()).withStyle(ChatFormatting.BLUE));
         lines.add(Component.translatable("tooltip.flaskborne.charges", Flasks.charges(stack, stats),
                 stats.maxCharges(), stats.chargesPerUse()).withStyle(ChatFormatting.GRAY));
-        appendAffixes(stats, registries, lines);
+        appendAffixes(stats, pending, registries, lines);
         if (quality > 0) {
             lines.add(Component.translatable("tooltip.flaskborne.quality", quality).withStyle(ChatFormatting.GRAY));
         }
@@ -187,11 +212,21 @@ public class FlaskItem extends Item {
     /**
      * One line per affix with its effect in the affix color (concept 9.8: no "Prefix:" in front, name and Ctrl view say
      * which is which), prefix first. With Ctrl held a grey line below each: "Prefix: Generous (10–20)". An affix that is
-     * gone or invalid, or that does not fit the flask: a red line (it does nothing). The outer keys are fixed, so Statscope's line rules can find the lines.
+     * gone or invalid, or that does not fit the flask: a red line (it does nothing). A slot whose roll is still open says so
+     * instead of its old affix. The outer keys are fixed, so Statscope's line rules can find the lines.
      */
-    private static void appendAffixes(FlaskStats stats, @Nullable HolderLookup.Provider registries, List<Component> lines) {
+    private static void appendAffixes(FlaskStats stats, @Nullable PendingAffix pending,
+                                      @Nullable HolderLookup.Provider registries, List<Component> lines) {
         boolean details = affixDetails.getAsBoolean();
-        for (ResolvedAffix affix : stats.affixes()) {
+        for (AffixSlot slot : AffixSlot.values()) {
+            if (pending != null && pending.slot() == slot) {
+                lines.add(pendingLine(pending, registries));
+                continue;
+            }
+            ResolvedAffix affix = (slot == AffixSlot.PREFIX ? stats.prefix() : stats.suffix()).orElse(null);
+            if (affix == null) {
+                continue;
+            }
             if (!affix.valid()) {
                 lines.add(affix.problemLine());
                 continue;
@@ -210,6 +245,21 @@ public class FlaskItem extends Item {
                         : Component.translatable(key + ".range", affix.name(), range)).withStyle(ChatFormatting.GRAY));
             }
         }
+    }
+
+    /**
+     * "Random prefix, rolled when it is in your inventory" in the color of the slot; with a fixed affix its effect and range
+     * instead ("+10–20% amount recovered, rolled when it is in your inventory").
+     */
+    private static Component pendingLine(PendingAffix pending, @Nullable HolderLookup.Provider registries) {
+        AffixDefinition fixed = pending.affix().flatMap(k -> Affixes.lookup(registries, k)).filter(AffixDefinition::isValid).orElse(null);
+        if (fixed != null) {
+            ResolvedAffix affix = new ResolvedAffix(pending.slot(), pending.affix().get(), fixed, null);
+            return Component.translatable("tooltip.flaskborne.affix.pending.fixed", affix.description(registries))
+                    .withColor(affix.color());
+        }
+        return Component.translatable("tooltip.flaskborne.affix.pending." + pending.slot().getSerializedName())
+                .withColor(AffixColors.slotColor(pending.slot()));
     }
 
     /**

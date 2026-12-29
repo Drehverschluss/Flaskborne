@@ -1,7 +1,10 @@
 package com.drehverschluss.flaskborne.affix;
 
 import com.mojang.serialization.Codec;
+import io.netty.buffer.ByteBuf;
 import java.util.Locale;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,6 +17,8 @@ public enum AffixSlot implements StringRepresentable {
     SUFFIX;
 
     public static final Codec<AffixSlot> CODEC = StringRepresentable.fromEnum(AffixSlot::values);
+    public static final StreamCodec<ByteBuf, AffixSlot> STREAM_CODEC =
+            ByteBufCodecs.BOOL.map(suffix -> suffix ? SUFFIX : PREFIX, slot -> slot == SUFFIX);
 
     @Override
     public String getSerializedName() {

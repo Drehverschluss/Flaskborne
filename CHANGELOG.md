@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 - Random templates, mana flasks for Iron's Spells and Ars Nouveau
+
+### Added
+
+- **Mana flasks for Iron's Spells 'n Spellbooks and Ars Nouveau,** with or without RunelessRPG, with the same tiers, values and recipes. With several mana mods, every separate pool gets the same share of its maximum. A shared pool is filled exactly once, also with RunelessRPG Mana Bridge and with mods that join Iron's Spells and Ars Nouveau (Ars 'n Spells, Ars Mana Bridge, Mana Unifier, Unified Mana). One line in the log at the start of the server says which mana the flasks fill.
+- **Hold Ctrl over a Flask Template** to see every affix it can give, with effect and range, the most frequent first.
+- `min` and `max` (number of templates, default 1) in the `templates` of chest and mob drop rules.
+- `/flaskborne template <prefix|suffix> [count] [players]` gives random templates.
+
+### Changed
+
+- **Flask Templates are random now.** There are only two kinds, prefix and suffix, and they stack up to 16. Affix and value are rolled after smithing, as soon as the flask is in your inventory, by weight and only from the affixes that fit the flask. Not happy with it? Use the next template: the new affix replaces the old one in the same slot, better or worse. The other affix, the quality and the charges stay.
+- **Smithing costs one Flask Shard** instead of a Tempered Bead. Tempered Beads are only for quality now.
+- The Warden drops 2 templates instead of 1 (still 50 %). All other chances stay; better places no longer give better rolls.
+- The loot function `flaskborne:random_affix_template` keeps the count of the stack, so `set_count` before it works.
+- JEI shows two templates with one example each instead of 17.
+
+### Migration
+
+- **Worlds from 0.2.0 load without changes.** Templates you already found keep their affix and value and give exactly that in the smithing table, now with a Flask Shard. Flasks stay as they are.
+- **Pack makers, `roll_min` and `roll_max`:** rules and loot tables with these keys still load, but the keys have no effect any more. The log has one line per load if a pack still uses them.
+- **Pack makers, recipes:** the material in `data/flaskborne/recipe/flask_affix.json` is `flaskborne:flask_shard`. A pack that replaced this file keeps its own material.
+- **Pack makers, quests:** `/give` or a reward with a plain `flaskborne:affix_template` becomes a random prefix or suffix template. Tasks that check for a template with a certain affix only match templates from 0.2.0, commands or your own loot.
+- **Pack makers, mana:** the mana definitions and recipes now load with any of the three mana mods. A fixed `amount` counts in the units of the first installed one (RunelessRPG, Iron's Spells, Ars Nouveau).
+
 ## 0.2.0 - Flask affixes
 
 ### Added

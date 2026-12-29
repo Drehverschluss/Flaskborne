@@ -67,7 +67,7 @@ public record FlaskDefinition(ResourceLocation effect, int tier, int maxCharges,
                 out.add("unknown effect '" + effect + "' (known: "
                         + FlaskEffects.all().stream().map(e -> e.id().toString()).toList() + ")");
             } else if (!kind.available()) {
-                out.add("effect '" + effect + "' needs the mod '" + kind.requiredMod() + "', which is not installed");
+                out.add("effect '" + effect + "' needs one of the mods " + String.join(", ", kind.requiredMods()) + ", none is installed");
             }
         }
         positive(out, "tier", tier);

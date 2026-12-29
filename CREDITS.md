@@ -8,7 +8,7 @@ Flaskborne - RPG Potions by Drehverschluss, licensed under the [MIT License](LIC
 
 - The 16 flask icons were made for Flaskborne with Dream Lab and brought down to 16 x 16 pixels with a script of my own. The cap shows the tier: cork, silver, dark iron, gold with a stone.
 - The Flask Shard, the Unfired Bead, the Tempered Bead and the empty flask slot icon were made for Flaskborne with PixelLab.
-- The two Flask Template icons (prefix: a flask, suffix: a drop) and the bead outline in the smithing table were made for Flaskborne with PixelLab. The templates use the same plate as the smithing templates of my mods Stormcaller and Blightcaller. The light area that takes the affix color was split off each image with a script of my own; nothing is painted by hand.
+- The two Flask Template icons (prefix: a flask, suffix: a drop) were made for Flaskborne with PixelLab. The shard outline in the smithing table is derived from the Flask Shard icon with a script of my own. The templates use the same plate as the smithing templates of my mods Stormcaller and Blightcaller. The light area that takes the affix color was split off each image with a script of my own; nothing is painted by hand.
 - The mod logo is put together from three of the flask icons (tier 4), nothing else is added.
 - The HUD frame in the style of Hudscope comes from my own mod [Hudscope](https://github.com/Drehverschluss/Hudscope) (MIT). The pixel font of the key hints is drawn in Flaskborne's own code, taken from Hudscope as well.
 - The layout editor is adapted from my own mod Perilscope (MIT).
@@ -21,7 +21,7 @@ The flask mechanics (flasks that are never used up, charges from kills, flask sl
 
 ## Mods Flaskborne works with (not bundled)
 
-Curios is required, all others are optional. Flaskborne is compiled against some of them (`compileOnly`, from public Maven repositories) and only touches them when they are installed; RarityCore and Brutal Bosses are used by reflection, Apotheosis only through the data it saves on its mobs, and Accessories, Statscope and RarityCore also read data files that ship in Flaskborne's jar. Renegades is only named by its entity ids in a rule file. No code of these mods is copied or bundled, and Flaskborne is not made by or affiliated with their authors.
+Curios is required, all others are optional. Flaskborne is compiled against some of them (`compileOnly`, from public Maven repositories) and only touches them when they are installed; RarityCore, Brutal Bosses and the mods that join mana pools are used by reflection, Apotheosis only through the data it saves on its mobs, and Accessories, Statscope and RarityCore also read data files that ship in Flaskborne's jar. Renegades is only named by its entity ids in a rule file. No code of these mods is copied or bundled, and Flaskborne is not made by or affiliated with their authors.
 
 | Mod | Author | License (from the jar) | What Flaskborne uses |
 |---|---|---|---|
@@ -29,6 +29,12 @@ Curios is required, all others are optional. Flaskborne is compiled against some
 | Accessories | Blodhgarm, chyzman, Dr.Zeal | MIT | data files: slot amount and the group "Flasks" |
 | Accessories Compatibility Layer | blodhgarm | MIT | nothing directly; it shows Curios slots in Accessories |
 | RunelessRPG | Drehverschluss | MIT | API: give mana, max mana, display factor |
+| Iron's Spells 'n Spellbooks (with Iron's Lib) | Iron431, Lab3 | All Rights Reserved | its public API and mana packet: read max mana, add mana, tell the client; nothing else |
+| Ars Nouveau | Bailey Hollingsworth | GNU GPL (from the jar) | its mana capability: read max mana, add mana, tell the client; nothing else |
+| RunelessRPG Mana Bridge | Drehverschluss | MIT | reflection: which mana mods it connects |
+| Ars 'n Spells | Otectus | GNU GPLv3 | reflection: whether it joins the mana of Iron's Spells and Ars Nouveau |
+| Unified Mana | Unified Mana Team | All Rights Reserved | reflection: the same question |
+| Ars Mana Bridge, Mana Unifier | see their pages | MIT | nothing but their mod ids |
 | Just Enough Items (JEI) | mezz | MIT | API: subtypes, recipe examples, smithing extension, info page |
 | Lootr | Noobanidus | linked in its jar (LICENSE in its GitHub repository) | nothing; Flaskborne's chest loot is rolled inside Lootr's per-player roll |
 | Statscope | Drehverschluss | MIT | data files: item tags and a rule file for its tooltip layout |
@@ -42,7 +48,7 @@ Curios is required, all others are optional. Flaskborne is compiled against some
 
 ## How it's made
 
-I'm a solo dev. I come up with the ideas, design how everything looks and plays, and test and balance it myself. For the code and parts of the art I work with AI tools (Claude, Dream Lab, PixelLab). The flask icons are made with Dream Lab and brought down to 16 x 16 with a script; the shards, beads, the slot icon, the two Flask Templates and the bead outline are made with PixelLab (the templates in the same shape as the templates of my mods Stormcaller and Blightcaller, the tintable layer split off with a script, nothing painted by hand); the logo is put together from my own flask icons.
+I'm a solo dev. I come up with the ideas, design how everything looks and plays, and test and balance it myself. For the code and parts of the art I work with AI tools (Claude, Dream Lab, PixelLab). The flask icons are made with Dream Lab and brought down to 16 x 16 with a script; the shards, beads, the slot icon and the two Flask Templates are made with PixelLab (the templates in the same shape as the templates of my mods Stormcaller and Blightcaller, the tintable layer split off with a script, nothing painted by hand); the shard outline is made from the shard icon with a script; the logo is put together from my own flask icons.
 
 ## Project template
 

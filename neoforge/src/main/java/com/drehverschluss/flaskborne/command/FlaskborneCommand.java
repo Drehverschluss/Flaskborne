@@ -48,12 +48,16 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code /flaskborne affix set <prefix|suffix> <affix> [<roll>]} - affix on the flask in the main hand (checks slot
  *       and {@code applies_to}; without a roll a random one). The charges stay, clamped to a new highest number</li>
  *   <li>{@code /flaskborne affix clear [<prefix|suffix>]} - removes affixes from the flask in the main hand</li>
- *   <li>{@code /flaskborne template <affix> [<roll>] [<player>]} - gives a template (without a roll it rolls in the
- *       inventory)</li>
+ *   <li>{@code /flaskborne template <prefix|suffix> [<count>] [<targets>]} - gives random templates</li>
+ *   <li>{@code /flaskborne template <affix> [<roll>] [<targets>]} - gives a template with a fixed affix (without a roll only
+ *       the value is drawn after smithing)</li>
  * </ul>
  * Charges are changed on the stack in the slot, so the slot mod syncs them to the client.
  */
 public final class FlaskborneCommand {
+    /** Most templates one command gives: 16 full stacks. */
+    private static final int MAX_TEMPLATES = 256;
+
     private FlaskborneCommand() {}
 
     public static void register() {
@@ -81,15 +85,29 @@ public final class FlaskborneCommand {
                         .then(Commands.argument("target", EntityArgument.player())
                                 .executes(c -> info(c, EntityArgument.getPlayer(c, "target")))))
                 .then(affixCommand())
-                .then(Commands.literal("template")
-                        .then(Commands.argument("affix", ResourceLocationArgument.id()).suggests(affixes(null))
-                                .executes(c -> template(c, null, List.of(c.getSource().getPlayerOrException())))
-                                .then(Commands.argument("roll", FloatArgumentType.floatArg(0, 1))
-                                        .executes(c -> template(c, FloatArgumentType.getFloat(c, "roll"),
-                                                List.of(c.getSource().getPlayerOrException())))
-                                        .then(Commands.argument("targets", EntityArgument.players())
-                                                .executes(c -> template(c, FloatArgumentType.getFloat(c, "roll"),
-                                                        EntityArgument.getPlayers(c, "targets"))))))));
+                .then(templateCommand()));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> templateCommand() {
+        LiteralArgumentBuilder<CommandSourceStack> template = Commands.literal("template");
+        for (AffixSlot slot : AffixSlot.values()) {
+            template.then(Commands.literal(slot.getSerializedName())
+                    .executes(c -> randomTemplate(c, slot, 1, List.of(c.getSource().getPlayerOrException())))
+                    .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_TEMPLATES))
+                            .executes(c -> randomTemplate(c, slot, IntegerArgumentType.getInteger(c, "count"),
+                                    List.of(c.getSource().getPlayerOrException())))
+                            .then(Commands.argument("targets", EntityArgument.players())
+                                    .executes(c -> randomTemplate(c, slot, IntegerArgumentType.getInteger(c, "count"),
+                                            EntityArgument.getPlayers(c, "targets"))))));
+        }
+        return template.then(Commands.argument("affix", ResourceLocationArgument.id()).suggests(affixes(null))
+                .executes(c -> template(c, null, List.of(c.getSource().getPlayerOrException())))
+                .then(Commands.argument("roll", FloatArgumentType.floatArg(0, 1))
+                        .executes(c -> template(c, FloatArgumentType.getFloat(c, "roll"),
+                                List.of(c.getSource().getPlayerOrException())))
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(c -> template(c, FloatArgumentType.getFloat(c, "roll"),
+                                        EntityArgument.getPlayers(c, "targets"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> affixCommand() {
@@ -193,6 +211,21 @@ public final class FlaskborneCommand {
         c.getSource().sendSuccess(() -> Component.translatable("commands.flaskborne.affix.cleared", count,
                 stack.getDisplayName()), true);
         return removed;
+    }
+
+    private static int randomTemplate(CommandContext<CommandSourceStack> c, AffixSlot slot, int count, Collection<ServerPlayer> players) {
+        Component name = AffixTemplates.random(slot, 1).getDisplayName();
+        for (ServerPlayer player : players) {
+            for (ItemStack stack : AffixTemplates.randomStacks(slot, count)) {
+                // add() may place only a part of the stack and leave the rest in it
+                if (!player.getInventory().add(stack) || !stack.isEmpty()) {
+                    player.drop(stack, false);
+                }
+            }
+            c.getSource().sendSuccess(() -> Component.translatable("commands.flaskborne.template.success_count", count, name,
+                    player.getDisplayName()), true);
+        }
+        return players.size();
     }
 
     private static int template(CommandContext<CommandSourceStack> c, Float roll, Collection<ServerPlayer> players) {

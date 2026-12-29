@@ -3,6 +3,7 @@ package com.drehverschluss.flaskborne.registry;
 import com.drehverschluss.flaskborne.Constants;
 import com.drehverschluss.flaskborne.affix.AffixComponents;
 import com.drehverschluss.flaskborne.affix.AffixDefinition;
+import com.drehverschluss.flaskborne.affix.AffixSlot;
 import com.drehverschluss.flaskborne.affix.AffixTemplateItem;
 import com.drehverschluss.flaskborne.affix.FlaskAffixRecipe;
 import com.drehverschluss.flaskborne.affix.AffixTemplates;
@@ -66,7 +67,11 @@ public final class FlaskborneRegistries {
             COMPONENTS.register("charges", () -> FlaskComponents.CHARGES);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> QUALITY_COMPONENT =
             COMPONENTS.register("quality", () -> FlaskComponents.QUALITY);
-    /** Affixes (concept 9.2): the affix of a template, its roll, and the affixes of a flask. */
+    /** Affixes (concept 9.2, 10): kind of a random template, fixed affix and roll of a template, affixes and open roll of a flask. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AffixSlot>> AFFIX_SLOT_COMPONENT =
+            COMPONENTS.register("affix_slot", () -> AffixComponents.AFFIX_SLOT);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AffixComponents.PendingAffix>> PENDING_AFFIX_COMPONENT =
+            COMPONENTS.register("pending_affix", () -> AffixComponents.PENDING_AFFIX);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceKey<AffixDefinition>>> AFFIX_COMPONENT =
             COMPONENTS.register("affix", () -> AffixComponents.AFFIX);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> AFFIX_ROLL_COMPONENT =
@@ -108,7 +113,7 @@ public final class FlaskborneRegistries {
             p -> new MaterialItem(p, "tooltip.flaskborne.tempered_bead", FlaskQualityRecipe::shownArgs),
             new Item.Properties().rarity(Rarity.UNCOMMON));
 
-    /** The affix template (concept 9.2); stack size 1 and uncommon through {@link #defaultComponents}. */
+    /** The affix template (concept 9.2, 10); stack size 16 and uncommon through {@link #defaultComponents}. */
     public static final DeferredItem<AffixTemplateItem> AFFIX_TEMPLATE = ITEMS.register("affix_template", AffixTemplateItem::new);
 
     private static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
@@ -155,7 +160,7 @@ public final class FlaskborneRegistries {
                         output.accept(FLASK_SHARD.get());
                         output.accept(UNFIRED_BEAD.get());
                         output.accept(TEMPERED_BEAD.get());
-                        // one template without a roll per drawable affix (it rolls in the inventory)
+                        // the two kinds of random templates: prefix and suffix
                         AffixTemplates.allTemplates(parameters.holders()).forEach(output::accept);
                     })
                     .build());
@@ -192,10 +197,10 @@ public final class FlaskborneRegistries {
     }
 
     /**
-     * The template's constructor (vanilla {@code SmithingTemplateItem}) takes no item properties: stack size 1 (every
-     * template rolls for itself) and rarity uncommon are set here (phase 8 report 1.1).
+     * The template's constructor (vanilla {@code SmithingTemplateItem}) takes no item properties: stack size 16 (random
+     * templates of a kind are all the same) and rarity uncommon are set here (phase 8 report 1.1).
      */
     private static void defaultComponents(ModifyDefaultComponentsEvent event) {
-        event.modify(AFFIX_TEMPLATE.get(), b -> b.set(DataComponents.MAX_STACK_SIZE, 1).set(DataComponents.RARITY, Rarity.UNCOMMON));
+        event.modify(AFFIX_TEMPLATE.get(), b -> b.set(DataComponents.MAX_STACK_SIZE, 16).set(DataComponents.RARITY, Rarity.UNCOMMON));
     }
 }

@@ -9,6 +9,7 @@ import com.drehverschluss.flaskborne.drink.RecoveryDisplay;
 import com.drehverschluss.flaskborne.flask.FlaskComponents;
 import com.drehverschluss.flaskborne.flask.FlaskDefinition;
 import com.drehverschluss.flaskborne.flask.Flasks;
+import com.drehverschluss.flaskborne.platform.NeoForgeManaBridge;
 import com.drehverschluss.flaskborne.platform.Services;
 import java.util.List;
 import net.minecraft.core.Holder;
@@ -17,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
@@ -57,6 +59,8 @@ public final class FlaskServerEvents {
         // rarity by definition (phase 6.5) for the stored results of recipes (JEI shows them, e.g. a pack's recipe of a
         // tier 2 flask): recipes are read while a world loads, before the flask definitions can be looked up
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> alignRecipeResults(e.getServer()));
+        // last: bridges between mana mods have decided by now what they connect
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerStartedEvent.class, e -> NeoForgeManaBridge.logPools());
         NeoForge.EVENT_BUS.addListener(OnDatapackSyncEvent.class, e -> {
             if (e.getPlayer() == null) {
                 alignRecipeResults(e.getPlayerList().getServer());

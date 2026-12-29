@@ -22,10 +22,10 @@ One file per flask in `data/<namespace>/flaskborne/flask/<id>.json`. The flask i
 
 | Field | Meaning |
 |---|---|
-| `effect` | `flaskborne:life` or `flaskborne:mana` (mana only works with RunelessRPG installed) |
+| `effect` | `flaskborne:life` or `flaskborne:mana` (mana only works with RunelessRPG, Iron's Spells 'n Spellbooks or Ars Nouveau installed) |
 | `tier` | 1 and up; used by breaking down, boss drops and chest loot |
 | `max_charges`, `charges_per_use` | charges when full, charges one sip costs |
-| `amount` | fixed amount one sip restores, 0 or more |
+| `amount` | fixed amount one sip restores, 0 or more; for mana in the units of the first pool (see [Mana](#mana-which-pool-a-sip-fills)) |
 | `amount_percent` | share of the player's maximum (max life, max mana) one sip restores, 0 to 1 (0.25 = 25 %) |
 | `duration_ticks` | ticks over which the part that is not instant is given; 0 = everything instant |
 | `instant_share` | share given at once: 0 = all over time, 1 = all instant |
@@ -43,7 +43,32 @@ One file per flask in `data/<namespace>/flaskborne/flask/<id>.json`. The flask i
 
 **Rarity:** the definition is the only source. Every flask gets the rarity of its definition (component `minecraft:rarity`), wherever it comes from: recipes, loot (also tables that set the definition with `minecraft:set_components`), the smithing table, the creative tab, JEI, `/give` with only the definition, and flasks saved in worlds before Flaskborne set the rarity. A different `minecraft:rarity` on a flask is overwritten; a flask without a valid definition is common. Flask definitions are world data like dimensions: a change to a definition takes effect when the world is loaded again, not with `/reload`; then every flask follows it. The Flask Shard and the Unfired Bead are common, the Tempered Bead is uncommon.
 
-A definition with a mistake does not stop the world from loading: it gets one WARN line in the log and its flasks show as "Unknown Flask". Mana definitions carry `"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "runelessrpg"}]`, so they are not loaded without RunelessRPG. The name of a definition comes from the language key `flask.<namespace>.<id>`.
+A definition with a mistake does not stop the world from loading: it gets one WARN line in the log and its flasks show as "Unknown Flask". Mana definitions carry a `neoforge:conditions` entry of the type `neoforge:or` with `neoforge:mod_loaded` for `runelessrpg`, `irons_spellbooks` and `ars_nouveau`, so they are only loaded with one of these mods. If your pack has mana definitions of its own with a condition on `runelessrpg` only, they stay valid and still need RunelessRPG. The name of a definition comes from the language key `flask.<namespace>.<id>`.
+
+### Mana: which pool a sip fills
+
+*Changed in 0.3.0.* Before, mana flasks needed RunelessRPG.
+
+| Installed | One sip fills |
+|---|---|
+| one of the three mods | its mana |
+| several of them, nothing that joins them | every pool, each by the same share of its own maximum |
+| several of them with RunelessRPG Mana Bridge | the shared pool, once; a mod the bridge does not connect gets the same share on its own |
+| Iron's Spells and Ars Nouveau joined by another mod (Ars 'n Spells, Ars Mana Bridge, Mana Unifier, Unified Mana) | the shared pool, once |
+| none of them | there are no mana flasks and no mana recipes |
+
+With several separate pools, the first installed one in the order RunelessRPG, Iron's Spells, Ars Nouveau counts the sip: `amount_percent` is a share of its maximum and `amount` is in its units. Every other pool gets the same amount scaled by its own maximum (`amount × own maximum / maximum of the first pool`), so a sip of 25 % fills 25 % of each. The tooltip then shows only the share, without a number in brackets. If your pack uses a fixed `amount` for mana, it counts in the units of that first pool; a pack with several mana mods is better off with `amount_percent`.
+
+With a mod that joins Iron's Spells and Ars Nouveau, Flaskborne writes the shared pool through Iron's mana. The switches of these mods are read while the game runs, so `separate` in Ars 'n Spells gives two separate pools. With Unified Mana the shared pool is bigger than Iron's own maximum, so the share of a sip is smaller there.
+
+One line in the log at the start of the server (also in single player) says what was found:
+
+```
+Mana flasks restore: RunelessRPG
+Mana flasks restore: Iron's Spells 'n Spellbooks and Ars Nouveau (separate pools, each gets the same share)
+Mana flasks are off: none of the supported mana mods is installed (RunelessRPG, Iron's Spells 'n Spellbooks, Ars Nouveau)
+```
+
 
 ## Recipes
 
@@ -51,7 +76,7 @@ All in `data/flaskborne/recipe/`. Override a file with the same path to change i
 
 | File | What it does |
 |---|---|
-| `life_overtime_t1.json`, `life_instant_t1.json`, `mana_overtime_t1.json`, `mana_instant_t1.json` | Tier 1 flasks, shapeless: glass bottle + glistering melon slice (life) or lapis lazuli (mana) + redstone (flask) or sugar (vial). Mana only with RunelessRPG. The result is `flaskborne:flask` with the component `flaskborne:flask` set to the definition. |
+| `life_overtime_t1.json`, `life_instant_t1.json`, `mana_overtime_t1.json`, `mana_instant_t1.json` | Tier 1 flasks, shapeless: glass bottle + glistering melon slice (life) or lapis lazuli (mana) + redstone (flask) or sugar (vial). Mana only with RunelessRPG, Iron's Spells 'n Spellbooks or Ars Nouveau. The result is `flaskborne:flask` with the component `flaskborne:flask` set to the definition. |
 | `flask_salvage.json` | Breaking down (see below) |
 | `unfired_bead.json` | 9 Flask Shards make 1 Unfired Bead |
 | `tempered_bead.json` | Unfired Bead in the furnace: Tempered Bead (200 ticks) |
@@ -59,7 +84,7 @@ All in `data/flaskborne/recipe/`. Override a file with the same path to change i
 | `flask_affix.json` | Affix templates in the smithing table (see below) |
 | `template_salvage.json` | Breaking down an affix template (see below) |
 
-**Recipe book:** like vanilla, the recipes are unlocked by recipe advancements in `data/flaskborne/advancement/recipes/misc/` (no toast of their own, only the vanilla "New Recipes Unlocked"): the four tier 1 recipes as soon as the player has a glass bottle, `unfired_bead` with a Flask Shard, `tempered_bead` with an Unfired Bead. The mana ones carry the same `neoforge:mod_loaded` condition as their recipes. Breaking down (flasks and templates) and the smithing recipes never show in the recipe book: breaking down is a special recipe, and vanilla has no recipe book for the smithing table (JEI shows them all). They need no advancement. If you change a recipe's ingredients, change the trigger item in its advancement too; if you remove a recipe, remove its advancement with the same `neoforge:false` condition.
+**Recipe book:** like vanilla, the recipes are unlocked by recipe advancements in `data/flaskborne/advancement/recipes/misc/` (no toast of their own, only the vanilla "New Recipes Unlocked"): the four tier 1 recipes as soon as the player has a glass bottle, `unfired_bead` with a Flask Shard, `tempered_bead` with an Unfired Bead. The mana ones carry the same condition as their recipes. Breaking down (flasks and templates) and the smithing recipes never show in the recipe book: breaking down is a special recipe, and vanilla has no recipe book for the smithing table (JEI shows them all). They need no advancement. If you change a recipe's ingredients, change the trigger item in its advancement too; if you remove a recipe, remove its advancement with the same `neoforge:false` condition.
 
 ### Breaking down: `flaskborne:flask_salvage`
 
@@ -92,20 +117,30 @@ Smithing table with an **empty** template slot, a flask in the base slot and a T
 
 ### Affixes in the smithing table: `flaskborne:flask_affix`
 
-Smithing table with an affix template in the template slot, a flask in the base slot and the addition (a Tempered Bead by default): the flask gets the template's affix with the template's roll. A prefix goes into the prefix place and replaces the prefix that is there, a suffix likewise; the other affix, quality, charges and everything else on the flask stay. Charges are never filled up: if the new affix lowers the highest number of charges (for example Generous replaces Bulging), they are clamped to it. The template and one addition are used up. Nothing is rolled in the smithing table.
+*Changed in 0.3.0:* the material is a Flask Shard, and random templates are rolled after smithing.
 
-There is no result (and vanilla shows its red arrow with "Item can't be upgraded this way") when the template has no affix or no roll yet (a template rolls in the player's inventory, not on the cursor), when its affix is unknown or invalid, when the affix does not fit the flask (`applies_to`, the template's tooltip says why), when the flask's definition is missing or invalid, and when the flask already has exactly this affix with exactly this roll. An affix with `"weight": 0` still works here (it is only no longer drawn). The template slot must be filled, the quality recipe needs it empty, so the two never compete.
+Smithing table with an affix template in the template slot, a flask in the base slot and the addition (a Flask Shard by default). What happens depends on the template:
+
+| Template | Components | Result |
+|---|---|---|
+| Random (the normal case) | `flaskborne:affix_slot` = `prefix` or `suffix` | The flask with a mark (`flaskborne:pending_affix`). Affix and value are drawn as soon as the flask is in a player's inventory or flask slot |
+| Fixed affix | `flaskborne:affix` | The same, but the affix is fixed and only its value is drawn |
+| Fixed affix and roll (templates found in 0.2.0) | `flaskborne:affix` and `flaskborne:affix_roll` | The flask with exactly this affix, at once |
+
+**The roll:** the affix is drawn by `weight`, only from those that fit the flask (`applies_to`), the value evenly from 0 to 1. A new prefix replaces the prefix that is there, a suffix likewise, also when it is the same affix or a worse value; the other affix, quality, charges and everything else on the flask stay. Charges are never filled up: if the new affix lowers the highest number of charges (for example Generous replaces Bulging), they are cut to it. The template and one addition are used up. The recipe and its preview never draw a random number, and the client does not know the result before the server has rolled it, so taking the template out and putting it back changes nothing. Until the roll the flask's name shows `???` for that slot and the tooltip says that the affix is still open. If a pack changed its files in between and nothing fits any more, the mark goes and the old affix stays.
+
+There is no result (and vanilla shows its red arrow with "Item can't be upgraded this way") when no drawable affix of the kind fits the flask, when the flask still has an open roll, when the template has no data at all (`/give` without components; it becomes a prefix or suffix template in the inventory), when a fixed affix is unknown, invalid or does not fit, when the flask's definition is missing or invalid, and when the flask already has exactly this affix with exactly this roll. A fixed affix with `"weight": 0` still works here (it is only no longer drawn). The template slot must be filled, the quality recipe needs it empty, so the two never compete.
 
 ```json
 {
   "type": "flaskborne:flask_affix",
   "template": { "item": "flaskborne:affix_template" },
   "base": { "item": "flaskborne:flask" },
-  "addition": { "item": "flaskborne:tempered_bead" }
+  "addition": { "item": "flaskborne:flask_shard" }
 }
 ```
 
-All three fields are ingredients. To change the material, override the file and change `addition`; for example a diamond instead of a Tempered Bead:
+All three fields are ingredients. To change the material, override the file and change `addition`; for example a diamond instead of a Flask Shard:
 
 ```json
 {
@@ -116,11 +151,11 @@ All three fields are ingredients. To change the material, override the file and 
 }
 ```
 
-The template's tooltip ("Ingredients:") and the hint on the empty addition slot name the material of this recipe; only the outline drawn in the empty addition slot stays the bead. The quality recipe keeps its own `addition`. In JEI the real recipe is hidden; JEI shows one example per drawable affix instead (the template at a roll of 0.5, every flask it fits, the same flasks with the affix).
+The template's tooltip ("Ingredients:") and the hint on the empty addition slot name the material of this recipe; only the outline drawn in the empty addition slot stays the shard. The quality recipe keeps its own `addition`. In JEI the real recipe is hidden; JEI shows one example per kind of random template instead (every flask, and as the result that flask with one possible affix after the other at a roll of 0.5).
 
 ### Breaking down a template: `flaskborne:template_salvage`
 
-An affix template alone in the crafting grid breaks down into `shards` (default 2) of `result`. This works for every template, rolled or not, also for one whose affix is unknown or invalid, so no template is ever useless.
+An affix template alone in the crafting grid breaks down into `shards` (default 2) of `result`. One craft uses one template of a stack. This works for every template, random or with a fixed affix, also for one whose affix is unknown or invalid, so no template is ever useless.
 
 ```json
 {
@@ -148,9 +183,9 @@ Bosses drop flasks and affix templates through the **mob drop rules** (next sect
 
 | Tag | Default | Flask | Template |
 |---|---|---|---|
-| `flaskborne:drops/tier_2` | Elder Guardian | 25 %, tier 2 | 30 %, roll 0–1 |
-| `flaskborne:drops/tier_3` | Wither, Ender Dragon | 30 %, tier 3 | 40 %, roll 0.25–1 |
-| `flaskborne:drops/tier_4` | Warden | 35 %, tier 4 | 50 %, roll 0.5–1 |
+| `flaskborne:drops/tier_2` | Elder Guardian | 25 %, tier 2 | 30 % |
+| `flaskborne:drops/tier_3` | Wither, Ender Dragon | 30 %, tier 3 | 40 % |
+| `flaskborne:drops/tier_4` | Warden | 35 %, tier 4 | 50 %, 2 templates |
 
 A pack puts its own bosses into the tags (`data/flaskborne/tags/entity_type/drops/tier_N.json`):
 
@@ -160,7 +195,7 @@ A pack puts its own bosses into the tags (`data/flaskborne/tags/entity_type/drop
 
 An empty tag (`{"replace": true, "values": []}`) switches that tier off. To change the chances, replace `bosses.json` with a file of the same path in your pack; for a new tier, add a rule (in your own file) with your own tag.
 
-The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without RunelessRPG there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table; the mob drop rules and chest rules use the same rule.
+The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the item into a full flask of a random valid definition of tier N, all definitions equally likely, your pack's definitions included (without a mana mod there are no mana definitions). No valid definition of that tier: nothing drops. You can use it in any loot table; the mob drop rules and chest rules use the same rule.
 
 ### Moving from 0.1.0
 
@@ -188,7 +223,7 @@ The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the ite
   "exclude": ["minecraft:wither"],
   "flasks": { "chance": 0.3, "tiers": { "3": 1 } },
   "shards": { "chance": 0.5, "min": 1, "max": 3 },
-  "templates": { "chance": 0.4, "roll_min": 0.25, "roll_max": 1, "slot": "any" }
+  "templates": { "chance": 0.4, "min": 1, "max": 2, "slot": "any" }
 }
 ```
 
@@ -202,7 +237,7 @@ The loot function **`flaskborne:random_flask`** with `{"tier": N}` turns the ite
 | `none` | `true` = these mobs get nothing from Flaskborne (cannot have `flasks`, `shards` or `templates`); use it with a high priority to take mobs out of another rule |
 | `flasks` | `chance` 0 to 1 for one flask; `tiers` = tier and weight. The tier is picked by weight, then a random valid definition of that tier |
 | `shards` | `chance` 0 to 1; then `min` to `max` Flask Shards (both included) |
-| `templates` | `chance` 0 to 1 for one affix template; `roll_min` and `roll_max` (0 to 1, default 0 and 1); `slot` `prefix`, `suffix` or `any` (default). The affix is drawn by weight, the roll evenly in the range (like `flaskborne:random_affix_template`) |
+| `templates` | `chance` 0 to 1; then `min` to `max` random affix templates (both included, *new in 0.3.0*, default 1 and 1); `slot` `prefix`, `suffix` or `any` (default: each template is either with the same chance). `roll_min` and `roll_max` from 0.2.0 have no effect any more ([below](#roll_min-and-roll_max-from-020)) |
 
 A rule needs `entities` or `markers` (or both: then either one is enough). A rule without `flasks` rolls no flask, and so on.
 
@@ -226,11 +261,11 @@ The file names are the ids you need to replace or switch off a file.
 
 | File (id) | Only with | Mobs | Flask | Template |
 |---|---|---|---|---|
-| `bosses.json` (`flaskborne:bosses`) | – | `#flaskborne:drops/tier_2` / `tier_3` / `tier_4` | 25 % tier 2 / 30 % tier 3 / 35 % tier 4 | 30 % (0–1) / 40 % (0.25–1) / 50 % (0.5–1) |
-| `apotheosis.json` (`flaskborne:apotheosis`) | Apotheosis | marker `apotheosis:invader` | 25 %, tier 3 | 25 %, 0.25–1 |
-| | | marker `apotheosis:elite` | 10 %, tier 2 | 4 %, 0–1 |
-| `brutalbosses.json` (`flaskborne:brutalbosses`) | Brutal Bosses | marker `brutalbosses:boss` | 15 %, tier 3 | 25 %, 0.25–1 |
-| `renegades.json` (`flaskborne:renegades`) | Renegades | the ten classes `renegades:warrior`, `rogue`, `paladin`, `archer`, `wizard`, `priest`, `elemental_wizard`, `berserker`, `bard`, `forcemaster` | 10 %, tier 2 | 3 %, 0–1 |
+| `bosses.json` (`flaskborne:bosses`) | – | `#flaskborne:drops/tier_2` / `tier_3` / `tier_4` | 25 % tier 2 / 30 % tier 3 / 35 % tier 4 | 30 % / 40 % / 50 %, 2 templates |
+| `apotheosis.json` (`flaskborne:apotheosis`) | Apotheosis | marker `apotheosis:invader` | 25 %, tier 3 | 25 % |
+| | | marker `apotheosis:elite` | 10 %, tier 2 | 4 % |
+| `brutalbosses.json` (`flaskborne:brutalbosses`) | Brutal Bosses | marker `brutalbosses:boss` | 15 %, tier 3 | 25 % |
+| `renegades.json` (`flaskborne:renegades`) | Renegades | the ten classes `renegades:warrior`, `rogue`, `paladin`, `archer`, `wizard`, `priest`, `elemental_wizard`, `berserker`, `bard`, `forcemaster` | 10 %, tier 2 | 3 % |
 
 All rules have priority 0 and give no shards. Minibosses get no rule of their own: the Elder Guardian is a miniboss and stays at the full boss chance. A pack that wants half the chance for its minibosses adds a rule with the same `entities`, `"require": ["#flaskborne:minibosses"]` and a higher priority.
 
@@ -241,7 +276,7 @@ Switch one file off: put a file with the same path into your pack, for example `
 Half the chances for minibosses among the tier 3 bosses:
 
 ```json
-{ "priority": 10, "entities": ["#flaskborne:drops/tier_3"], "require": ["#flaskborne:minibosses"], "flasks": { "chance": 0.15, "tiers": { "3": 1 } }, "templates": { "chance": 0.2, "roll_min": 0.25, "roll_max": 1 } }
+{ "priority": 10, "entities": ["#flaskborne:drops/tier_3"], "require": ["#flaskborne:minibosses"], "flasks": { "chance": 0.15, "tiers": { "3": 1 } }, "templates": { "chance": 0.2 } }
 ```
 
 A mod's elite mobs give shards and a suffix template:
@@ -265,7 +300,7 @@ Some bosses do not drop their loot themselves but place a chest when they die. S
   "priority": 600,
   "tables": ["bosses_of_mass_destruction:chests/gauntlet"],
   "flasks": { "chance": 0.3, "tiers": { "3": 1 } },
-  "templates": { "chance": 0.4, "roll_min": 0.25, "roll_max": 1 }
+  "templates": { "chance": 0.4 }
 }
 ```
 
@@ -343,7 +378,7 @@ Mods that change chest loot after it was rolled also change Flaskborne's part: f
   "any_chest": false,
   "flasks": { "chance": 0.08, "tiers": { "2": 3, "3": 1 } },
   "shards": { "chance": 0.08, "min": 1, "max": 2 },
-  "templates": { "chance": 0.06, "roll_min": 0, "roll_max": 1, "slot": "any" }
+  "templates": { "chance": 0.06, "min": 1, "max": 1, "slot": "any" }
 }
 ```
 
@@ -357,7 +392,7 @@ Mods that change chest loot after it was rolled also change Flaskborne's part: f
 | `none` | `true` = these chests get nothing from Flaskborne (cannot have `flasks`, `shards` or `templates`) |
 | `flasks` | `chance` 0 to 1 for one flask; `tiers` = tier and weight. The tier is picked by weight, then a random valid definition of that tier (like `random_flask`) |
 | `shards` | `chance` 0 to 1; then `min` to `max` Flask Shards (both included) |
-| `templates` | *New in 0.2.0.* `chance` 0 to 1 for one affix template; `roll_min` and `roll_max` (0 to 1, default 0 and 1) set the range of its roll, `slot` (`prefix`, `suffix` or `any`, default) which affixes can be drawn. The affix is drawn by weight, the roll evenly in the range, with the chest's random numbers (Lootr rolls per player), like `flaskborne:random_affix_template` |
+| `templates` | *New in 0.2.0.* `chance` 0 to 1; then `min` to `max` random affix templates (both included, *new in 0.3.0*, default 1 and 1); `slot` `prefix`, `suffix` or `any` (default: each template is either with the same chance), with the chest's random numbers (Lootr rolls per player). `roll_min` and `roll_max` from 0.2.0 have no effect any more ([below](#roll_min-and-roll_max-from-020)) |
 
 A rule needs at least one of `tables`, `patterns` or `any_chest`. A rule without `flasks` rolls no flask, one without `shards` no shards, one without `templates` no templates (rule files from 0.1.0 stay valid and give no templates). If several rules match with the same priority, the more exact match wins (`tables` before `patterns` before `any_chest`), then the file id that sorts first.
 
@@ -368,13 +403,13 @@ A file holds one rule or several: `{"rules": [ {...}, {...} ]}`. Files of severa
 | File | Priority | What | Flask | Shards | Template |
 |---|---|---|---|---|---|
 | `exclude.json` | 1000 | spawn bonus chest, jungle temple dispenser, village chests (`^minecraft:chests/village/`, `:chests/.*village`) | – | – | – |
-| `vanilla_tier_2.json` | 500 | dungeon, mineshaft, desert and jungle temple, shipwreck treasure, buried treasure, pillager outpost | 8 %, tier 2 | 8 %, 1–2 | 6 %, roll 0–1 |
-| `vanilla_tier_3.json` | 500 | stronghold, nether fortress, bastion (not the treasure room), woodland mansion, ancient city, trial chamber vault | 6 %, tier 3 | 15 %, 1–3 | 10 %, 0.25–1 |
-| `vanilla_tier_4.json` | 500 | end city, bastion treasure room, ominous vault | 5 %, tier 4 | 15 %, 1–3 | 12 %, 0.5–1 |
-| `any_chest_overworld.json` | 10 | every other chest in the Overworld | 4 %, tier 2 : 3 = 3 : 1 | 8 %, 1–2 | 3 %, 0–1 |
-| `any_chest_the_nether.json` | 10 | Nether | 5 %, tier 3 : 4 = 7 : 3 | 15 %, 1–3 | 4 %, 0.25–1 |
-| `any_chest_the_end.json` | 10 | End | 5 %, tier 4 | 15 %, 1–3 | 5 %, 0.5–1 |
-| `any_chest_other_dimensions.json` | 0 | every other dimension (mods) | 5 %, tier 3 : 4 = 6 : 4 | 12 %, 1–3 | 4 %, 0.25–1 |
+| `vanilla_tier_2.json` | 500 | dungeon, mineshaft, desert and jungle temple, shipwreck treasure, buried treasure, pillager outpost | 8 %, tier 2 | 8 %, 1–2 | 6 % |
+| `vanilla_tier_3.json` | 500 | stronghold, nether fortress, bastion (not the treasure room), woodland mansion, ancient city, trial chamber vault | 6 %, tier 3 | 15 %, 1–3 | 10 % |
+| `vanilla_tier_4.json` | 500 | end city, bastion treasure room, ominous vault | 5 %, tier 4 | 15 %, 1–3 | 12 % |
+| `any_chest_overworld.json` | 10 | every other chest in the Overworld | 4 %, tier 2 : 3 = 3 : 1 | 8 %, 1–2 | 3 % |
+| `any_chest_the_nether.json` | 10 | Nether | 5 %, tier 3 : 4 = 7 : 3 | 15 %, 1–3 | 4 % |
+| `any_chest_the_end.json` | 10 | End | 5 %, tier 4 | 15 %, 1–3 | 5 % |
+| `any_chest_other_dimensions.json` | 0 | every other dimension (mods) | 5 %, tier 3 : 4 = 6 : 4 | 12 %, 1–3 | 4 % |
 
 Only one rule counts per chest, so a rule of your pack that replaces one of these for some chests needs its own `templates` if those chests should still give templates.
 
@@ -389,7 +424,7 @@ Higher tiers in the chests of a big structure mod:
 The reward chest a boss places (see also "Bosses that place a chest"):
 
 ```json
-{ "priority": 600, "tables": ["somemod:chests/boss_reward"], "flasks": { "chance": 0.35, "tiers": { "4": 1 } }, "templates": { "chance": 0.5, "roll_min": 0.5, "roll_max": 1 } }
+{ "priority": 600, "tables": ["somemod:chests/boss_reward"], "flasks": { "chance": 0.35, "tiers": { "4": 1 } }, "templates": { "chance": 0.5, "min": 2, "max": 2 } }
 ```
 
 No flasks in one mod's chests:
@@ -404,9 +439,9 @@ Lootr (one inventory per player) works as it is: every player's inventory is rol
 
 ## Affixes
 
-*New in 0.2.0.* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes on an **affix template** (`flaskborne:affix_template`), a smithing template you find; the template's roll decides how strong the affix is. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
+*New in 0.2.0.* A flask can carry one **prefix** and one **suffix**. Prefixes change recovery and charges, suffixes work for a short window after each sip. An affix comes from an **affix template** (`flaskborne:affix_template`), a smithing template you find: a prefix or a suffix template, which affix it gives and how strong it is is rolled after smithing. Every affix is a data pack file; only the affix **types** are code. A pack can change, switch off or remove the affixes of the mod and add its own from the existing types, without code.
 
-Templates come from structure chests (result `templates` of the [chest loot rules](#chest-loot)), from bosses and other mobs ([mob drops](#mob-drops)) and from the loot function [`flaskborne:random_affix_template`](#loot-function-flaskbornerandom_affix_template); the smithing table puts a template's affix onto a flask ([recipe](#affixes-in-the-smithing-table-flaskborneflask_affix)).
+Templates come from structure chests (result `templates` of the [chest loot rules](#chest-loot)), from bosses and other mobs ([mob drops](#mob-drops)) and from the loot function [`flaskborne:random_affix_template`](#loot-function-flaskbornerandom_affix_template); the smithing table uses them on a flask ([recipe](#affixes-in-the-smithing-table-flaskborneflask_affix)).
 
 ### An affix
 
@@ -439,11 +474,11 @@ One file per affix in `data/<namespace>/flaskborne/affix/<id>.json`:
 | `type` | one of the types below |
 | `min`, `max`, `step` | only for types with a value, then required: the range of the value and the step it is rounded to (`step` above 0, `max` at least `min`). Leave them out for types without a value |
 | `weight` | required: how often the affix is drawn compared to the others (0 or more). **0 = never drawn**; templates and flasks that already have it keep it and it keeps working |
-| `applies_to` | optional: `effects` (list of effect kinds, default all), `variants` (`overtime`, `instant`, default both), `min_tier` (default 1). The smithing table only accepts a template on a flask it fits. An affix that does not fit a flask it is already on (for example after a pack changed the definition) does nothing there; the tooltip shows "… does not work on this flask: …" in red |
-| `color` | optional: `#RRGGBB`, an own color for the affix's tooltip lines and its template. Without it all prefixes have one color and all suffixes another (gold `#E8B04A` and turquoise `#48D1C4` by default); every player can change these two in `config/flaskborne/client.json` (`tooltip.prefixColor`, `tooltip.suffixColor`) or the settings screen. A `color` in the file wins over the player's choice, so use it only where an affix needs its own color |
-| `model` | optional: an own template model, `<ns>:item/affix_template/<name>` (the file must be in `assets/<ns>/models/item/affix_template/`). Without it the template uses the prefix or suffix model of the mod; layer 1 of that model is tinted with the affix's color, a model without a tinted layer keeps its own colors |
+| `applies_to` | optional: `effects` (list of effect kinds, default all), `variants` (`overtime`, `instant`, default both), `min_tier` (default 1). A random template only gives affixes that fit the flask, and the smithing table only accepts a fixed one on a flask it fits. An affix that does not fit a flask it is already on (for example after a pack changed the definition) does nothing there; the tooltip shows "… does not work on this flask: …" in red |
+| `color` | optional: `#RRGGBB`, an own color for the affix's tooltip lines and a template with this fixed affix. Without it all prefixes have one color and all suffixes another (gold `#E8B04A` and turquoise `#48D1C4` by default); every player can change these two in `config/flaskborne/client.json` (`tooltip.prefixColor`, `tooltip.suffixColor`) or the settings screen. A `color` in the file wins over the player's choice, so use it only where an affix needs its own color |
+| `model` | optional: an own model for a template with this fixed affix (random templates always show the model of their kind), `<ns>:item/affix_template/<name>` (the file must be in `assets/<ns>/models/item/affix_template/`). Without it the template uses the prefix or suffix model of the mod; layer 1 of that model is tinted with the affix's color, a model without a tinted layer keeps its own colors |
 
-**Values are written the way a player reads them:** percent as `10` to `20`, not `0.1` to `0.2`. The value of a template is `min + roll × (max − min)`, rounded to `step`; the roll (0 to 1) is stored on the template and goes with the affix onto the flask. If a pack changes the range later, existing templates and flasks follow it (a good roll stays good).
+**Values are written the way a player reads them:** percent as `10` to `20`, not `0.1` to `0.2`. The value of an affix is `min + roll × (max − min)`, rounded to `step`; the roll (0 to 1) is stored on the flask. If a pack changes the range later, existing flasks follow it (a good roll stays good).
 
 ### Types
 
@@ -520,30 +555,35 @@ The tooltip lists the effects of the tag by their own names ("Removes Slowness, 
 
 ### Names and texts
 
-Every affix has two language keys (resource pack or KubeJS): `affix.<namespace>.<id>` is its word in names ("Generous", "of Clean Blood") and `affix.<namespace>.<id>.desc` its effect with `%s` for the value ("+%s%% amount recovered"). Names are built per language with the keys `item.flaskborne.flask.affixes.prefix` / `.suffix` / `.both` ("Generous Gilded Life Flask of Clean Blood") and `item.flaskborne.affix_template.prefix` / `.suffix` ("Generous Flask Template"). Without its own keys an affix still works: its word is made from the id ("Clean Blood", for a suffix "of Clean Blood") and its effect uses the type's text `affix_type.flaskborne.<type>.desc`. Arguments of the texts: the value (`%1$s`); `instant_share` and `low_life_instant` also the penalty (`%2$s`, the threshold is `%1$s` for `low_life_instant`); `cleanse` the effect names; `attribute` the attribute name (`%2$s`).
+Every affix has two language keys (resource pack or KubeJS): `affix.<namespace>.<id>` is its word in names ("Generous", "of Clean Blood") and `affix.<namespace>.<id>.desc` its effect with `%s` for the value ("+%s%% amount recovered"). Names are built per language with the keys `item.flaskborne.flask.affixes.prefix` / `.suffix` / `.both` ("Generous Gilded Life Flask of Clean Blood") and `item.flaskborne.affix_template.prefix` / `.suffix` ("Generous Flask Template", only for templates with a fixed affix). Without its own keys an affix still works: its word is made from the id ("Clean Blood", for a suffix "of Clean Blood") and its effect uses the type's text `affix_type.flaskborne.<type>.desc`. Arguments of the texts: the value (`%1$s`); `instant_share` and `low_life_instant` also the penalty (`%2$s`, the threshold is `%1$s` for `low_life_instant`); `cleanse` the effect names; `attribute` the attribute name (`%2$s`).
 
 Players can switch the affixes off in flask names (client config `tooltip.affixesInName`); a name given in an anvil always stays.
 
 ### Loot function `flaskborne:random_affix_template`
 
-Turns the item into a template with an affix drawn by weight and a roll drawn evenly between `roll_min` and `roll_max` (the random numbers of the loot context, so Lootr rolls per player). No drawable affix: nothing drops. Chest loot rules and mob drop rules have the same roll built in (`templates`); the function is for your own loot tables and scripts.
+Turns the item into random templates of one kind, as many as the stack had, so a `minecraft:set_count` before it sets the number. The random numbers come from the loot context (Lootr rolls per player). No drawable affix of the kind: nothing drops. Chest loot rules and mob drop rules have the same roll built in (`templates`); the function is for your own loot tables and scripts.
 
 ```json
 {
   "type": "minecraft:item",
   "name": "flaskborne:affix_template",
   "functions": [
-    { "function": "flaskborne:random_affix_template", "slot": "any", "roll_min": 0.25, "roll_max": 1 }
+    { "function": "flaskborne:random_affix_template", "slot": "any" }
   ]
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `slot` | `prefix`, `suffix` or `any` (default) |
-| `roll_min`, `roll_max` | 0 to 1, default 0 and 1 |
+| `slot` | `prefix`, `suffix` or `any` (default, either with the same chance) |
 
-A template without a roll (creative tab, `/give`, quest rewards) rolls when it first ticks in a player's inventory; without an affix it draws one by weight first. On the cursor and on the ground it does not roll. `/give @s flaskborne:affix_template[flaskborne:affix="flaskborne:wind",flaskborne:affix_roll=0.8]` gives a fixed one. Admin commands (permission 2): `/flaskborne template <affix> [roll] [players]`, `/flaskborne affix set <prefix|suffix> <affix> [roll]` and `/flaskborne affix clear [prefix|suffix]` for the flask in the main hand.
+### `roll_min` and `roll_max` from 0.2.0
+
+In 0.2.0 affix and value were rolled when a template was found, and `roll_min` and `roll_max` (in `templates` of chest and mob rules and in this loot function) set the range. Since 0.3.0 both are rolled after smithing, so the two keys do nothing. Files that still have them load as before; the log has one line per load with the number of rules and loot functions that still use them. Better places can give more templates instead: a higher `chance`, or `min` and `max`.
+
+### Giving templates
+
+`/give @s flaskborne:affix_template[flaskborne:affix_slot="prefix"] 4` gives four random prefix templates; they stack with those from loot. Without any component (`/give @s flaskborne:affix_template`, old quest rewards) the whole stack becomes prefix or suffix templates, with the same chance, in the first inventory tick. `[flaskborne:affix="flaskborne:wind"]` gives a template with a fixed affix whose value is rolled after smithing, `[flaskborne:affix="flaskborne:wind",flaskborne:affix_roll=0.8]` one with a fixed value. Admin commands (permission 2): `/flaskborne template <prefix|suffix> [count] [players]`, `/flaskborne template <affix> [roll] [players]`, `/flaskborne affix set <prefix|suffix> <affix> [roll]` and `/flaskborne affix clear [prefix|suffix]` for the flask in the main hand.
 
 ## RarityCore
 
@@ -567,6 +607,7 @@ With Statscope installed, flasks get Statscope's tooltip layout. Flaskborne ship
 | `flaskborne_charges` | "Charges: 30 / 30 (10 per use)" | `effects`, right below |
 | `flaskborne_affix_effect` | the effect of an affix ("+14% amount recovered"), in the affix color (prefixes gold, suffixes turquoise, unless a player or an affix file sets another) | `effects`, after the charges |
 | `flaskborne_affix_detail` | with Ctrl: "Prefix: Generous (10–20)" | `effects`, below its affix |
+| `flaskborne_affix_pending` | "Random prefix, rolled when it is in your inventory" (a flask from the smithing table before its roll) | `effects`, in the place of the affix |
 | `flaskborne_affix_problem` | "Unknown affix: …" / "Invalid affix: …" / "… does not work on this flask: …" (red) | `effects` |
 | `flaskborne_quality` | "Quality: +12%" | `effects` |
 | `flaskborne_invalid` | "Unknown flask definition: …" (red) | `effects`, first |

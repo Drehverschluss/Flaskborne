@@ -23,7 +23,7 @@ public final class AffixComponents {
     /** A roll between 0 and 1; values outside are kept at the edge when read. */
     public static final Codec<Float> ROLL_CODEC = Codec.FLOAT.xmap(AffixComponents::clampRoll, AffixComponents::clampRoll);
 
-    /** One affix on a flask: which one and its roll (taken over from the template). */
+    /** One affix on a flask: which one and its roll. */
     public record Entry(ResourceKey<AffixDefinition> affix, float roll) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceKey.codec(REGISTRY).fieldOf("affix").forGetter(Entry::affix),
@@ -64,14 +64,47 @@ public final class AffixComponents {
         }
     }
 
-    /** {@code flaskborne:affix} on a template: which affix it carries. May point to an affix that is gone. */
+    /**
+     * A roll that is still to come on a flask from the smithing table: which slot gets a new affix and, for a template with
+     * a fixed affix, which one. It says nothing about the result (nothing is drawn before the flask is in an inventory).
+     */
+    public record PendingAffix(AffixSlot slot, Optional<ResourceKey<AffixDefinition>> affix) {
+        public static final Codec<PendingAffix> CODEC = RecordCodecBuilder.create(i -> i.group(
+                AffixSlot.CODEC.fieldOf("slot").forGetter(PendingAffix::slot),
+                ResourceKey.codec(REGISTRY).optionalFieldOf("affix").forGetter(PendingAffix::affix)
+        ).apply(i, PendingAffix::new));
+        public static final StreamCodec<ByteBuf, PendingAffix> STREAM_CODEC = StreamCodec.composite(
+                AffixSlot.STREAM_CODEC, PendingAffix::slot,
+                ByteBufCodecs.optional(ResourceKey.streamCodec(REGISTRY)), PendingAffix::affix,
+                PendingAffix::new);
+    }
+
+    /**
+     * {@code flaskborne:affix_slot} on a template: a random template of this kind (prefix or suffix). The affix and its value
+     * are drawn after smithing. All random templates of a kind have exactly this one component, so they stack.
+     */
+    public static final DataComponentType<AffixSlot> AFFIX_SLOT = DataComponentType.<AffixSlot>builder()
+            .persistent(AffixSlot.CODEC)
+            .networkSynchronized(AffixSlot.STREAM_CODEC)
+            .build();
+
+    /** {@code flaskborne:pending_affix} on a flask: smithed, but not rolled yet. Gone after the first inventory tick. */
+    public static final DataComponentType<PendingAffix> PENDING_AFFIX = DataComponentType.<PendingAffix>builder()
+            .persistent(PendingAffix.CODEC)
+            .networkSynchronized(PendingAffix.STREAM_CODEC)
+            .build();
+
+    /**
+     * {@code flaskborne:affix} on a template: a fixed affix (templates found in 0.2.0, commands, packs). May point to an
+     * affix that is gone. Wins over {@link #AFFIX_SLOT}.
+     */
     public static final DataComponentType<ResourceKey<AffixDefinition>> AFFIX =
             DataComponentType.<ResourceKey<AffixDefinition>>builder()
                     .persistent(ResourceKey.codec(REGISTRY))
                     .networkSynchronized(ResourceKey.streamCodec(REGISTRY))
                     .build();
 
-    /** {@code flaskborne:affix_roll} on a template: the roll, 0 to 1. Missing = not rolled yet. */
+    /** {@code flaskborne:affix_roll} on a template with a fixed affix: the roll, 0 to 1. Missing = rolled after smithing. */
     public static final DataComponentType<Float> AFFIX_ROLL = DataComponentType.<Float>builder()
             .persistent(ROLL_CODEC)
             .networkSynchronized(ByteBufCodecs.FLOAT)

@@ -61,13 +61,20 @@ public final class Affixes {
     }
 
     /**
-     * An affix drawn by weight from all drawable affixes of the slot (null = both). Null if there is none. The list is
-     * sorted by id, so the same random numbers always give the same affix.
+     * The affixes a random template of this kind can give this flask: drawable ones of the slot that fit it
+     * ({@link #whyNot}), sorted by id.
+     */
+    public static List<Holder.Reference<AffixDefinition>> drawableFor(@Nullable HolderLookup.Provider registries,
+                                                                      AffixSlot slot, FlaskDefinition flask) {
+        return drawable(registries, slot).stream().filter(h -> whyNot(h.key(), h.value(), flask) == null).toList();
+    }
+
+    /**
+     * An affix drawn by weight from the list, null if it is empty. The list is sorted by id, so the same random numbers
+     * always give the same affix.
      */
     @Nullable
-    public static ResourceKey<AffixDefinition> pick(@Nullable HolderLookup.Provider registries, @Nullable AffixSlot slot,
-                                                    RandomSource random) {
-        List<Holder.Reference<AffixDefinition>> list = drawable(registries, slot);
+    public static ResourceKey<AffixDefinition> pick(List<Holder.Reference<AffixDefinition>> list, RandomSource random) {
         long total = 0;
         for (Holder.Reference<AffixDefinition> h : list) {
             total += h.value().weight();
