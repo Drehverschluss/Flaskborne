@@ -28,8 +28,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>The recipe never rolls and draws no random numbers, neither for the preview nor for the result:
  * <ul>
  *   <li>a random template ({@code flaskborne:affix_slot}) or a fixed affix without a roll: a copy of the flask with the mark
- *       {@code flaskborne:pending_affix}; affix and value are drawn in the inventory ({@link AffixRolls}). The old affix stays
- *       until then, so a flask with more maximum charges does not lose charges for nothing,</li>
+ *       {@code flaskborne:pending_affix}; affix and value are drawn when a player takes it out ({@link AffixRolls}). The old affix
+ *       stays until then, so a flask with more maximum charges does not lose charges for nothing,</li>
  *   <li>a fixed affix with its roll (templates found in 0.2.0, commands, packs): exactly that affix.</li>
  * </ul>
  *

@@ -16,9 +16,11 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The roll after smithing (concept 10). The smithing table only marks the flask ({@link AffixComponents#PENDING_AFFIX}); the
- * affix and its value are drawn here, on the server, once the flask is in a player's inventory or flask slot. Template and
- * material are used up by then, so nobody can look at a result and take the template back, and the client never learns
- * anything in advance.
+ * affix and its value are drawn here, on the server, the moment a player takes the flask out
+ * ({@link com.drehverschluss.flaskborne.flask.FlaskItem#onCraftedBy}). Template and material are used up in the same step, so
+ * nobody can look at a result and take the template back, and the client never learns anything in advance. Everything that
+ * does not come by there (a shift-click, flasks smithed by a machine or left open by 0.3.0) rolls in the first tick in a
+ * player's inventory or flask slot.
  */
 public final class AffixRolls {
     private AffixRolls() {}
@@ -28,7 +30,10 @@ public final class AffixRolls {
         return !Affixes.drawableFor(registries, slot, flask).isEmpty();
     }
 
-    /** Server tick of a flask in an inventory or a flask slot: rolls if a roll is open, with a quiet sound at the holder. */
+    /**
+     * Rolls if a roll is open (server only), with a quiet sound at the holder. Called when the flask is taken out of the
+     * smithing table and, as a safety net, in every tick of a flask in an inventory or a flask slot.
+     */
     public static void tick(ItemStack stack, Entity holder) {
         if (holder.level().isClientSide() || !stack.has(AffixComponents.PENDING_AFFIX)) {
             return;

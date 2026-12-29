@@ -43,9 +43,9 @@ All 16 flasks of the mod by tier, with the color of their rarity, and the three 
 
 ![Tooltips: Corked Life Flask, Gilded Life Vial, an equipped flask with quality](docs/images/tooltips.png)
 
-**Affixes.** A template goes into the smithing table with a flask and a Flask Shard; as soon as the flask is in your inventory, it rolls its affix and takes its name, and holding Ctrl shows slot, name and range of each affix:
+**Affixes.** A template goes into the smithing table with a flask and a Flask Shard; the moment you take the flask out, it rolls its affix and takes its name, and you can put it straight back in for the next roll. Holding Ctrl shows slot, name and range of each affix:
 
-![A Prefix Flask Template, a flask and a Flask Shard in the smithing table, the affix rolled in the inventory, then the tooltip with Ctrl](docs/images/affix-smithing.gif)
+![A Prefix Flask Template, a flask and a Flask Shard in the smithing table: the flask is taken out, gets its affix on the cursor, goes straight back in and rolls again, then the tooltip with Ctrl](docs/images/affix-smithing.gif)
 
 | Flask Templates in the inventory | A flask with prefix and suffix, normal and with Ctrl |
 |---|---|
@@ -91,7 +91,7 @@ The flasks sit in a Curios slot type `flask` with 2 places. Each place has a key
 
 When a player kills something, Flaskborne finds who gets the credit (the player, the owner of a tamed animal or a summon, the shooter of an arrow, the caster of a spell) and gives all equipped flasks of that player the same number of charges. Charges are changed on the stack in the slot; Curios and Accessories send the change to the client by themselves.
 
-Affixes are entries of a data pack registry (`flaskborne:affix`), each built from one of 12 affix types in the code. A flask stores its prefix and suffix with their rolls in a component; a Flask Template (`flaskborne:affix_template`) only says whether it is a prefix or a suffix template. The smithing table marks the flask, and the server draws affix and roll once the flask is in the player's inventory, so neither the preview nor the client knows the result before. All numbers of a flask (amount, duration, instant share, charges, costs) come from one calculation of definition, quality and affixes, which drinking, charging, the tooltip, the HUD and the API all read. A suffix opens an effect window after the sip; the windows are kept on the player next to the running sips and end on death.
+Affixes are entries of a data pack registry (`flaskborne:affix`), each built from one of 12 affix types in the code. A flask stores its prefix and suffix with their rolls in a component; a Flask Template (`flaskborne:affix_template`) only says whether it is a prefix or a suffix template. The smithing table marks the flask, and the server draws affix and roll when a player takes the flask out, so neither the preview nor the client knows the result before. All numbers of a flask (amount, duration, instant share, charges, costs) come from one calculation of definition, quality and affixes, which drinking, charging, the tooltip, the HUD and the API all read. A suffix opens an effect window after the sip; the windows are kept on the player next to the running sips and end on death.
 
 Optional mods are only touched from Flaskborne's own compat classes, which are loaded only when the mod is there. A missing optional mod never stops the game.
 
@@ -99,7 +99,7 @@ Optional mods are only touched from Flaskborne's own compat classes, which are l
 
 1. Install NeoForge `21.1.265` or newer for Minecraft `1.21.1`.
 2. Install [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) `9.5.1` or newer on the server and on every client.
-3. Put `flaskborne-neoforge-0.3.0+1.21.1.jar` into the `mods` folder of the **server and of every client**.
+3. Put `flaskborne-neoforge-0.3.1+1.21.1.jar` into the `mods` folder of the **server and of every client**.
 4. Optional: any of the mods below; Flaskborne picks them up automatically.
 
 | Mod | Lowest version | What it adds |
@@ -200,7 +200,7 @@ Only **equipped** flasks get charges, all of them the same amount:
 A flask can carry **one prefix and one suffix**. **Prefixes** change the recovery and the charges; **suffixes** work for a short **effect window** after each sip. All prefixes are gold, all suffixes turquoise; you can change both colors in the settings (`tooltip.prefixColor`, `tooltip.suffixColor`), and an affix of a data pack can bring its own color.
 
 - **Flask Templates** come in two kinds, **prefix** and **suffix**, and stack up to 16. You have to **find** them (see above); they can't be crafted. You don't see beforehand what you get; **hold Ctrl** over a template to see everything it can give, with the ranges, the most frequent first.
-- **Smithing table:** template + flask + **Flask Shard**. Template and shard are used up, and **affix and value are rolled as soon as the flask is in your inventory**, by weight and only from the affixes that fit the flask. The new prefix replaces the flask's prefix, a new suffix its suffix, **also when it is worse**; the other affix, the quality and the charges stay (charges are cut to a lower maximum, never filled up). Not happy with it? Use the next template.
+- **Smithing table:** template + flask + **Flask Shard**. Template and shard are used up, and **affix and value are rolled the moment you take the flask out**, by weight and only from the affixes that fit the flask. The new prefix replaces the flask's prefix, a new suffix its suffix, **also when it is worse**; the other affix, the quality and the charges stay (charges are cut to a lower maximum, never filled up). Not happy with it? Put the flask straight back in with the next template.
 - **The effect window** of a suffix lasts as long as the part over time of the sip (5 seconds for a Flask, shorter with Quickened). An instant sip (a Vial, or a sip that Desperate made instant) opens it for `affixes.instantWindowTicks` of the server config (default 100 ticks = 5 seconds). Another sip with the same suffix extends the window and keeps the higher value; different suffixes run side by side. The window ends when you die. Attribute bonuses (Wind, Bulwark, Anvil) are temporary and never saved.
 - **Names and tooltips:** the name of a flask shows its affixes, for example "Generous Gilded Life Flask of Stone Skin" (switch off with `tooltip.affixesInName`; a name from an anvil always stays). The tooltip shows what each affix does in its color; **hold Ctrl** to see slot, name and range of each affix.
 - **HUD:** the remaining time bar of a slot shows the later end of the recovery and the effect window, so a Vial with a suffix shows a bar too.
@@ -350,7 +350,7 @@ HUD mods can draw the flask slots themselves through the experimental API in `co
 - Changes to flask definitions and affix files take effect after the world is loaded again, not with `/reload`.
 - If the smithing table can't use a template (one with a fixed affix that does not fit the flask), it only shows vanilla's red arrow, without a text of its own.
 - If a pack changes the material of the affix recipe, the empty addition slot still shows the shard outline (the hint text names the new material).
-- A flask from the smithing table rolls its new affix in a player's inventory or flask slot, not on the mouse cursor, on the ground or in a chest; until then its name shows "???".
+- A flask that no player takes out of the smithing table (a machine that smiths, for example) rolls its new affix as soon as it is in a player's inventory or flask slot; until then its name shows "???".
 - With Unified Mana, a sip fills a smaller share of its shared pool: the share counts on Iron's own maximum, and that pool is bigger.
 - The JEI info pages of flasks and templates are longer than JEI's box; scroll them.
 - To change the number of slots, both slot files have to be changed.

@@ -66,7 +66,7 @@ public final class AffixComponents {
 
     /**
      * A roll that is still to come on a flask from the smithing table: which slot gets a new affix and, for a template with
-     * a fixed affix, which one. It says nothing about the result (nothing is drawn before the flask is in an inventory).
+     * a fixed affix, which one. It says nothing about the result (nothing is drawn before the flask is taken out).
      */
     public record PendingAffix(AffixSlot slot, Optional<ResourceKey<AffixDefinition>> affix) {
         public static final Codec<PendingAffix> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -88,7 +88,7 @@ public final class AffixComponents {
             .networkSynchronized(AffixSlot.STREAM_CODEC)
             .build();
 
-    /** {@code flaskborne:pending_affix} on a flask: smithed, but not rolled yet. Gone after the first inventory tick. */
+    /** {@code flaskborne:pending_affix} on a flask: smithed, but not rolled yet. Gone once it is taken out. */
     public static final DataComponentType<PendingAffix> PENDING_AFFIX = DataComponentType.<PendingAffix>builder()
             .persistent(PendingAffix.CODEC)
             .networkSynchronized(PendingAffix.STREAM_CODEC)

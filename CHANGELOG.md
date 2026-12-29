@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - Rolled when you take it out
+
+### Fixed
+
+- **The affix is rolled the moment you take the flask out of the smithing table.** You can put it straight back in and roll again; before, it had to go into your inventory first.
+
 ## 0.3.0 - Random templates, mana flasks for Iron's Spells and Ars Nouveau
 
 ### Added

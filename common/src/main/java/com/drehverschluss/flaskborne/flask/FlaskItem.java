@@ -98,7 +98,7 @@ public class FlaskItem extends Item {
 
     /**
      * Rarity by definition for flasks in a player's inventory (server): catches stacks made without a copy, e.g. by
-     * {@code /give} with components. A flask fresh from the smithing table rolls its new affix here ({@link AffixRolls}).
+     * {@code /give} with components. Also rolls an affix that is still open ({@link #onCraftedBy} rolls most of them before).
      * Equipped flasks get both by the slot mod's tick (loader module).
      */
     @Override
@@ -107,6 +107,17 @@ public class FlaskItem extends Item {
             Flasks.alignRarity(level.registryAccess(), stack);
             AffixRolls.tick(stack, entity);
         }
+    }
+
+    /**
+     * A player takes the flask out of a table. In the smithing table this is the first thing that happens, right before template
+     * and material are used up, so the new affix is there while the flask is still on the cursor and it can go straight back in.
+     * Not with a shift-click: the stack is already moved and empty then, and the next {@link #inventoryTick} rolls.
+     */
+    @Override
+    public void onCraftedBy(ItemStack stack, Level level, Player player) {
+        super.onCraftedBy(stack, level, player);
+        AffixRolls.tick(stack, player);
     }
 
     @Override
@@ -248,8 +259,8 @@ public class FlaskItem extends Item {
     }
 
     /**
-     * "Random prefix, rolled when it is in your inventory" in the color of the slot; with a fixed affix its effect and range
-     * instead ("+10–20% amount recovered, rolled when it is in your inventory").
+     * "Random prefix, rolled when you take it out" in the color of the slot; with a fixed affix its effect and range
+     * instead ("+10–20% amount recovered, rolled when you take it out").
      */
     private static Component pendingLine(PendingAffix pending, @Nullable HolderLookup.Provider registries) {
         AffixDefinition fixed = pending.affix().flatMap(k -> Affixes.lookup(registries, k)).filter(AffixDefinition::isValid).orElse(null);
